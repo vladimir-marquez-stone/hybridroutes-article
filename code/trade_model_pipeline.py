@@ -189,6 +189,39 @@ def pr(label, r):
           f"(n={r['n']:,}, G={r['G']})")
 
 
+INCOMPLETE_MONTH_THRESHOLD = 0.70  # flag a year-month whose row count is below this
+                                    # fraction of that file's own median month
+EXCLUDED_YM = set()  # populated by drop_incomplete_months; consumed by build_panel so
+                      # the whole calendar month (not just the contaminated flow) is
+                      # dropped from the panel's date spine rather than zero-filled
+
+def drop_incomplete_months(df, label):
+    """
+    Drop rows belonging to a trailing partial-reporting month within a single
+    Comtrade bulk file. Mexico's own export declarations (mex_usa_exports_*)
+    are submitted to Comtrade with a lag, so whichever month was most recent
+    at the time a given year's file was pulled is systematically under-
+    populated (as low as ~5-28% of a normal month's row count) rather than
+    genuinely low-trade -- left unfiltered, build_panel's fillna(0) turns
+    this into spurious near-zero exports for most HS6 codes in that month.
+    Detected empirically across 2016-2024: 201612, 201712, 201912, 202012,
+    202211, 202311, 202411 (China-reported mirror-statistics flows, chn_usa_
+    exports and chn_mex_exports, show no such pattern in any year).
+    """
+    ym = df['date'].dt.strftime('%Y%m')
+    counts = ym.groupby(ym).size()
+    if len(counts) < 2:
+        return df
+    med = counts.median()
+    bad = counts[counts < INCOMPLETE_MONTH_THRESHOLD * med].index.tolist()
+    if bad:
+        print(f"    {label}: dropping incomplete month(s) {bad} "
+              f"(row count {[int(counts[b]) for b in bad]} vs. median {med:.0f})")
+        df = df[~ym.isin(bad)]
+        EXCLUDED_YM.update(int(b) for b in bad)
+    return df
+
+
 def load_flows(data_dir, years):
     """Load and aggregate all three bilateral flows for the given year range."""
     mex_dfs, cm_dfs, cu_dfs = [], [], []
@@ -198,7 +231,9 @@ def load_flows(data_dir, years):
                             (cu_dfs,  'chn_usa_exports')]:
             path = f"{data_dir}/{prefix}_{year}.csv"
             if os.path.exists(path):
-                dfs.append(load_comtrade_any(path))
+                raw = load_comtrade_any(path)
+                raw = drop_incomplete_months(raw, f"{prefix}_{year}")
+                dfs.append(raw)
             else:
                 print(f"  WARNING: not found -- {path}")
     mex_agg     = agg_to_hs6_month(pd.concat(mex_dfs, ignore_index=True), 'fob_mex_us')
@@ -213,6 +248,8 @@ def build_panel(mex_agg, chn_mex_agg, chn_us_agg, date_start, date_end):
                     set(chn_mex_agg['hs_code'].unique()) &
                     set(chn_us_agg['hs_code'].unique()))
     all_dates = pd.date_range(date_start, date_end, freq='MS')
+    if EXCLUDED_YM:
+        all_dates = all_dates[~all_dates.strftime('%Y%m').astype(int).isin(EXCLUDED_YM)]
     spine = pd.MultiIndex.from_product(
         [sorted(common_codes), all_dates], names=['hs_code', 'date']
     ).to_frame(index=False)
@@ -637,6 +674,44 @@ if RUN_2025 and has_2025:
         print(f"  {yr}: b={r['coef']:.3f} {r['sig']} (t={r['t']:.2f})")
         ey_rows.append({'year': yr, **r})
 
+    # Extended MONTHLY event study through Dec 2025 (same logic as Section 9,
+    # but on the full 2016-2025 panel instead of stopping at Nov 2024). This
+    # is what Figures 3/4 should read from once the paper covers 2016-2025,
+    # rather than the hardcoded 2016-2024 coefficient arrays they used before.
+    print("\nExtended monthly event study (pre-trends + post, through Dec 2025):")
+    panel25_es = panel25[panel25['date'].dt.month != 12].copy()
+    panel25_es['y1_es'] = demean_2way(panel25_es, 'log_mex_us')
+    panel25_es['y2_es'] = demean_2way(panel25_es, 'log_chn_mex')
+    panel25_es['rel_month'] = ((panel25_es['date'].dt.year - ref_date.year) * 12 +
+                                (panel25_es['date'].dt.month - ref_date.month))
+
+    es25_res = []
+    for outcome, col in [('MEX_US', 'y1_es'), ('CHN_MEX', 'y2_es')]:
+        for rm in sorted(panel25_es['rel_month'].unique()):
+            if rm < -24:
+                continue
+            sub = panel25_es[panel25_es['rel_month'] == rm]
+            y, x = sub[col].values, sub['treat_share'].values
+            valid = ~(np.isnan(y) | np.isnan(x))
+            y, x = y[valid], x[valid]
+            if len(y) < 50 or x.std() < 1e-8:
+                continue
+            x_c = x - x.mean()
+            b = np.dot(x_c, y) / np.dot(x_c, x_c)
+            se = (np.sqrt(np.sum((y - b*x_c)**2) / (len(y)-2)) / (x_c.std() * np.sqrt(len(y))))
+            es25_res.append({'outcome': outcome, 'rel_month': int(rm), 'coef': round(b, 4), 'se': round(se, 4)})
+
+    es25_df = pd.DataFrame(es25_res)
+    for outcome in ['MEX_US', 'CHN_MEX']:
+        mask = es25_df['outcome'] == outcome
+        pre_mean = es25_df[mask & (es25_df['rel_month'] < 0)]['coef'].mean()
+        es25_df.loc[mask, 'coef_norm'] = (es25_df.loc[mask, 'coef'] - pre_mean).round(4)
+        es25_df.loc[mask, 'ci_lo'] = (es25_df.loc[mask, 'coef_norm'] - 1.96*es25_df.loc[mask, 'se']).round(4)
+        es25_df.loc[mask, 'ci_hi'] = (es25_df.loc[mask, 'coef_norm'] + 1.96*es25_df.loc[mask, 'se']).round(4)
+        sub = es25_df[mask]
+        print(f"  {outcome}: {sub['rel_month'].min()} to {sub['rel_month'].max()} months "
+              f"relative to Jul 2018 ({sub['rel_month'].notna().sum()} periods)")
+
 else:
     print("\n" + "=" * 70)
     print("SECTION 10: 2025 EXTENSION -- SKIPPED (2025 data files not found, or --no-2025 passed)")
@@ -666,6 +741,8 @@ if ext_rows:
     pd.DataFrame(ext_rows).to_csv(f"{OUT_DIR}/results_2025ext.csv", index=False)
 if ey_rows:
     pd.DataFrame(ey_rows).to_csv(f"{OUT_DIR}/event_study_2025_yearly.csv", index=False)
+if 'es25_df' in dir() and len(es25_df):
+    es25_df.to_csv(f"{OUT_DIR}/event_study_2025_full.csv", index=False)
 
 panel[[
     'hs_code','hs2','date','ym_fe','post',
@@ -683,6 +760,8 @@ if ext_rows:
     print(f"  results_2025ext.csv                         -- 2016-2025 extension, Post2018 vs Post2025")
 if ey_rows:
     print(f"  event_study_2025_yearly.csv                 -- year-by-year CHN->MEX coefficients")
+if 'es25_df' in dir() and len(es25_df):
+    print(f"  event_study_2025_full.csv                   -- monthly event study, -24 to +88 months (2016-2025, both outcomes)")
 print(f"  panel_final.csv                              -- analysis-ready panel")
 
 print("\nDone.")
