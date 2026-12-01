@@ -28,19 +28,16 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 steps = [
     {
-        'script':  os.path.join(ROOT, 'code', 'trade_model_final.py'),
+        'script':  os.path.join(ROOT, 'trade_model_pipeline.py'),
         'args':    ['--data', args.data, '--output', args.output],
-        'desc':    'Step 1/3 — Build panel and run DiD regressions',
+        'desc':    'Step 1/2 — Build panel and run all regressions (main, heterogeneity, '
+                   'interaction test + threshold robustness, robustness checks, event '
+                   'study, 2025 extension)',
     },
     {
-        'script':  os.path.join(ROOT, 'code', 'scatter_routes.py'),
+        'script':  os.path.join(ROOT, 'generate_figures.py'),
         'args':    ['--data', args.data, '--output', args.figures],
-        'desc':    'Step 2/3 — Generate Figure 1 (scatter routes)',
-    },
-    {
-        'script':  os.path.join(ROOT, 'code', 'generate_figures.py'),
-        'args':    ['--data', args.data, '--output', args.figures],
-        'desc':    'Step 3/3 — Generate Figures 2, 3, 4',
+        'desc':    'Step 2/2 — Generate Figures 1-4',
     },
 ]
 

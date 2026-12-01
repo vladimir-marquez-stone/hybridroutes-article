@@ -1,0 +1,655 @@
+\documentclass[12pt]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+% lmodern supplies proper Type 1/OpenType outlines at every size Computer
+% Modern lacks natively; without it, pdfTeX falls back to low-res Type 3
+% bitmap glyphs at non-standard sizes (common with \onehalfspacing, small
+% table fonts, and scaled math operators), which render visibly lighter/
+% fuzzier than the surrounding vector text.
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage[expansion=false]{microtype}
+\usepackage{float}
+
+% Let LaTeX fill pages around tables/figures instead of leaving blank
+% space when a float doesn't fit (the default fractions are conservative
+% and tend to punt a float to its own near-empty page).
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+% NOTE ON CITATIONS: this reconstruction uses plain author-year text
+% ("Author, Year") rather than \citep/\citet macros tied to a .bib file.
+% This means the document compiles in a single pdflatex/xelatex pass with
+% NO bibtex/biber step required. If you'd rather restore natbib-style
+% citation macros later, that's a separate, larger edit -- flag it and
+% we can do it once the rest is stable.
+
+\title{\textbf{Competition and Dependence: Mexico, China, and the New Export Routes to the United States}}
+\author{Vladimir M\'arquez Stone\thanks{Facultad de Econom\'ia, Universidad Nacional Aut\'onoma de M\'exico (UNAM). Email: vladimirmarquezst@comunidad.unam.mx. ORCID: 0009-0001-1187-6580.} \and Seyka Sandoval\thanks{Facultad de Econom\'ia, Universidad Nacional Aut\'onoma de M\'exico (UNAM). Email: seykasandoval@comunidad.unam.mx. ORCID: 0000-0003-1552-9823.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+% ══════════════════════════════════════════════════════════════════════════
+\begin{abstract}
+\noindent This article analyzes the recent reconfiguration of Global Value Chains (GVC) among Mexico, China, and the United States in the context of the USMCA, nearshoring, and the global commercial tensions associated with the second China shock. Using bilateral trade data at the product level (HS6) from UN Comtrade from January 2016 to October 2024, we identify changes in direct competition between Mexico and China in the US market, as well as the persistence of Chinese export flows into Mexico in the same product categories. Using a difference-in-differences design with product and year-month fixed effects, we estimate that sectors where China held a higher pre-tariff share of US manufacturing imports experienced a differential increase of approximately 158\% in Mexican exports following the Section 301 tariffs ($\hat\beta = 1.580$, $t = 10.87$), with no corresponding rise in Chinese exports into Mexico, which rules out transit deflection as the dominant mechanism. Splitting by productive capacity reveals two patterns: demand-side substitution in low-capacity sectors, and a contraction of Chinese import flows in high-capacity sectors consistent with input-sourcing restructuring. We also replicate the main results using a binary treatment defined by formal Section 301 list membership, which supplies an explicit untreated control group and addresses identification concerns around continuous treatment intensity. The article documents the emergence of hybrid routes, where Mexico's export expansion to the United States coexists with China's continued competitive presence in that same market. These indicate a partial reconfiguration of regional GVCs. We examine Mexico's productive and technological position relative to China and discuss the implications of these findings for Mexican industrial policy.
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} Nearshoring; Global Value Chains; Hybrid routes; U.S.-China trade war; Mexican manufacturing; industrial policy.
+
+\vspace{0.3em}
+\noindent\textbf{JEL Classification:} F13, F14, F16, O25
+
+\vspace{0.8em}
+\noindent\textit{Resumen (no forma parte del campo oficial de env\'io; se incluye como cortes\'ia para lectoras y lectores hispanohablantes):} Este art\'iculo analiza la reconfiguraci\'on reciente de las Cadenas Globales de Valor (CGV) entre M\'exico, China y Estados Unidos en el contexto del T-MEC, el nearshoring y las tensiones comerciales globales asociadas al segundo shock chino. Utilizando datos de comercio bilateral a nivel de producto (HS6) de UN Comtrade de enero de 2016 a octubre de 2024, identificamos cambios en la competencia directa entre M\'exico y China en el mercado estadounidense, as\'i como la persistencia de los flujos de exportaci\'on chinos hacia M\'exico en las mismas categor\'ias de productos. Mediante un dise\~no de diferencias en diferencias con efectos fijos de producto y a\~no-mes, estimamos que los sectores donde China ten\'ia una mayor participaci\'on previa a los aranceles en las importaciones manufactureras estadounidenses experimentaron un incremento diferencial de aproximadamente 158\% en las exportaciones mexicanas tras los aranceles de la Secci\'on 301 ($\hat\beta = 1.580$, $t = 10.87$), sin un aumento correspondiente en las exportaciones chinas hacia M\'exico, lo que descarta la desviaci\'on de tr\'ansito como mecanismo dominante. Al dividir por capacidad productiva se revelan dos patrones: sustituci\'on por el lado de la demanda en sectores de baja capacidad, y una contracci\'on de los flujos de importaci\'on chinos en sectores de alta capacidad, consistente con una reestructuraci\'on del abastecimiento de insumos. Tambi\'en replicamos los resultados principales utilizando un tratamiento binario definido por la pertenencia formal a las listas de la Secci\'on 301, lo que aporta un grupo de control no tratado expl\'icito y atiende preocupaciones de identificaci\'on en torno a la intensidad continua del tratamiento. El art\'iculo documenta la aparici\'on de rutas h\'ibridas, en las que la expansi\'on exportadora de M\'exico hacia Estados Unidos coexiste con la presencia competitiva continua de China en ese mismo mercado, lo que indica una reconfiguraci\'on parcial de las CGV regionales. Examinamos la posici\'on productiva y tecnol\'ogica de M\'exico frente a China y discutimos las implicaciones de estos hallazgos para la pol\'itica industrial mexicana.
+\end{abstract}
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+
+Nearshoring has been defined in the literature as the regionalization of Global Value Chains (GVCs): a process initiated by cost differentials but increasingly shaped by objectives of industrial policy, economic security, and the strategic control of productive and technological assets (Gereffi, 2025; Xing, 2018). The US-China trade war, initiated in 2017 through tariffs, export controls, and a policy of strategic decoupling, has functioned as the principal accelerant of this regionalization, redirecting US production linkages toward North America (Oropeza Garc\'ia, 2024). The empirical counterpart of this shift is significant: in 2023, Mexico surpassed China to become once again the largest exporter of goods to the United States, despite the two North American countries already maintaining high levels of prior economic integration.
+
+This regionalization has proceeded unevenly, shaped by inconsistent negotiations and repeated shifts in the strategic objectives of successive US administrations (Freund et al., 2025). Since 2018, US trade policy toward Mexico and Canada has combined the periodic withdrawal of preferential tariff treatment on select products with broader duties reaching up to 25\% on non-exempted goods, prompting proportional retaliatory measures from Mexico. This pattern of escalation has intensified more recently: the United States' average effective tariff rate rose from 2.3\% in 2024 to 13.1\% by June 2025 (Reinhart, 2025).
+
+The institutional mechanism behind this escalation has centered on unilateral trade policy instruments, particularly Sections 201 and 301 of the Trade Act of 1974, which authorize the executive branch to impose tariffs and other restrictive measures in response to practices considered discriminatory by foreign governments (Ruiz Estrada and Koutronas, 2025). The contemporary use of these tools has been described as part of a US industrial policy aimed at reconfiguring production chains, protecting economic sectors, and preserving technological advantages amid geopolitical competition (Ju et al., 2024). China, for its part, has deployed an explicit state framework of industrial policy that directs subsidies, preferential financing, and tax incentives to sectors such as semiconductors, robotics, biotechnology, electric vehicles, and aerospace, articulating productive, technological, and geopolitical objectives in its participation in GVCs (Autor et al., 2021; Kehoe and Xu, 2025).
+
+Although this combination of industrial and trade policies, technological changes, and geopolitical competition has affected the Mexican manufacturing industry, the hybrid and multinational nature of GVCs makes it difficult to trace the effects of tariffs and trade wars on Mexican manufacturing. Mexico has lacked a comparable industrial strategy, operating instead as a functional space that both the United States and China employ to adjust their own production and technological strategies. Mexican economic policy has prioritized FDI attraction and export-oriented manufacturing over the deliberate development of domestic productive and technological capabilities (Gereffi, 2025).
+
+To evaluate Mexico's changing role within GVCs, it is necessary to understand how the dynamics of competition and dependence combine simultaneously along trade routes. The objective of this article is to analyze the reconfiguration of competition and dependence routes between Mexico and China with respect to exports of goods to the United States: which goods moved, how fast, and whether apparent Mexican gains reflect real relocation or a bookkeeping artifact of transshipment. We do not trace how this reallocation feeds through into domestic manufacturing employment or firm-level technological upgrading; those questions belong to a separate research agenda. In particular, we ask: in which sectors do Mexico and China compete most directly for the U.S. market? In which sectors does Mexico's export expansion coexist with a continued or growing Chinese presence in the same product categories, and how are these hybrid routes configured? What recent changes have occurred in these routes as a result of the United States--Mexico--Canada Agreement (USMCA), nearshoring, or global trade tensions?
+
+The article is organized as follows. Section~2 situates Mexico's participation in GVCs within the framework of the US-China trade dispute and the USMCA, reviewing the structural conditions that shape its productive and technological insertion. Section~3 describes the data and methodological strategy, including the construction of competition, dependence, and hybrid route indicators from bilateral product-level trade data, and the difference-in-differences design used to estimate the causal effect of Section~301 tariffs on Mexican and Chinese export flows. Section~4 presents the empirical results: we document the coexistence of direct competition between Mexico and China in the US market, estimate the differential expansion of Mexican exports in tariff-exposed sectors, and we characterize the persistence of Chinese input dependence across high- and low-capacity manufacturing sectors. Section~5 discusses the implications of these findings for trade and industrial policy, and examines the limitations of Mexico's current insertion strategy.
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Background}
+
+Mexico's participation in GVCs has been a fixed element of the country's development strategy since the 1990s (Sandoval Cabrera, 2012). Trade liberalization was conceived as a strategy to attract foreign direct investment (FDI), promote competitiveness, and diversify exports through integration with the North American market. Since the early twenty-first century, China's growing integration into world trade has shifted the axis of GVCs toward East Asia, reducing the relative weight of North American manufacturing and configuring a new interregional competition (Garrido, 2022).
+
+This trajectory can be partially understood through the ``deterioration of the terms of trade'' hypothesis.\footnote{This concept derives from limited productive and export specialization, which establishes an asymmetry between the high income-elasticity of imports and the low income-elasticity of exports (Prebisch, 1949), generating a tendency toward structural balance-of-payments disequilibrium and external vulnerability (B\'arcena et al., 2022).} The international value-added structure of trade is articulated by the design and control of strategic technological and intermediate goods, produced or controlled through ownership by firms located in the so-called \textit{core} countries, while low-value-added manufacturing is located based on the network \textit{leadership} design, in the non-core \textit{(peripheral)} countries (Dur\'an Lima and Zaclicever, 2013; Garrido, 2022).
+
+For Mexico, the export of medium- and high-technology manufacturing has been extensively documented, alongside a high dependence on imported inputs of greater technological complexity and a specialization in assembly activities. This insertion character is reflected in the low share of domestic value added in manufacturing exports and in the predominance of backward linkages within GVCs (Castillo and de Vries, 2018; Blyde, 2014). In this sense, the deterioration of the terms of trade manifests in the country's limited capacity to generate significantly greater value added within the framework of its insertion into the GVCs of the USMCA region. China illustrates this asymmetry directly: it is a central supplier of final goods, intermediate inputs, and capital goods to Mexico, while Mexican exports to China remain comparatively scarce, producing a persistent and asymmetric bilateral trade deficit that reflects the growing technological dependence of the Mexican manufacturing sector on Chinese-sourced inputs (P\'erez-Santill\'an and Arriaga Navarrete, 2024).\footnote{Mexico's goods imports from China reached approximately USD 130 billion in 2024 (UN Comtrade).} Analyses on Mexican manufacturing document a high dependence on imported inputs, explained endogenously by limited investment, particularly in science, technology, and innovation (STI) (Basave Kunhardt et al., 2024), in labour force capacities (Basave Kunhardt et al., 2023), and institutional environment (Kehoe and Xu, 2025).
+
+Mexico's integration into GVCs is considered a pathway for manufacturing development; however, this assumption overlooks the hierarchical relations of production networks. Lead firms actively segment production, retain control over core technologies, and assign lower-value tasks to peripheral suppliers (Gereffi et al., 2005; Sandoval Cabrera, 2019). For countries integrated primarily as assembly centers, GVC participation can generate employment and export revenues without generating domestic technological capacities (Humphrey and Schmitz, 2002). This pattern describes with precision Mexico's insertion into the North American supply chain: sustained export growth concentrated in low-value-added segments, with persistent dependence on externally sourced inputs and technologies, a dependence that the nearshoring process reorganizes but does not structurally transform.
+
+This dependent insertion is compounded by an institutional framework that structurally limits trade integration beyond North America. USMCA introduced rules of origin and labor content requirements for the Mexican manufacturing sector, and treaty clauses prohibit the signing of trade agreements with states considered ``non-market'' economies, which in practice limits broad institutional rapprochement with China (G\'omez Tovar and Ruiz N\'apoles, 2021). This institutional lock-in also leaves Mexico structurally exposed to shifts in US trade policy: Rodr\'iguez-Clare et al. (2025) estimate, using a dynamic model of trade and reallocation with nominal wage rigidities, that US tariff increases and retaliatory measures caused significant real income losses both in Mexico and in other close US trading partners. Flach and Baur (2025) use a quantitative trade model to simulate the impact of the 2025 tariff escalation on Mexico and Canada, finding that retaliatory measures could reduce Mexico's manufacturing value added by up to 13\%, reflecting long-run losses from tariff escalation, including efficiency losses, substitution effects, declining exports, and a possible recession.
+
+\textit{Nearshoring}, understood as the relocation of productive processes toward countries close to the destination market, has been conceived as a state response to this structural exposure, in which the government articulates industrial and trade policy objectives, and where productive linkages favor regionalization within the USMCA framework (Hern\'andez and Ben\'itez, 2023). Mexico's own diagnosis of this dependence is reflected in the \textit{National Development Plan 2025--2030}, whose strategy centres on expanding infrastructure and regional integration and contains explicitly pro-industrial-policy and import-substitution language, including the recently launched Plan M\'exico, a government--private-sector initiative aimed at strengthening domestic industry and reducing non-essential imports (Gobierno de M\'exico, 2025, p.~17).
+
+Public investment is framed as continuing ``to play a central role in economic development, oriented toward strategic projects that promote regional industrialization and the strengthening of national content,'' with the relocation of investments conceived as ``an opportunity to consolidate the country's productive and technological sovereignty,'' alongside an emphasis on preserving fiscal orthodoxy around the autonomy of the Bank of Mexico, balanced budgets, and the stability of public debt relative to GDP (Gobierno de M\'exico, 2025, pp.~17--18). While the Plan presents public investment as a central axis of the development strategy and of technological capacity-building, the evidence of its execution remains limited. Sectoral evidence suggests that Mexican firms continue to participate in the least profitable segments of the value chain, where technological spillovers and productive linkages are scarce (Sandoval Cabrera, 2019; Basave Kunhardt et al., 2023, 2024; Sandoval and Ortega, 2025). Facing trade tensions between Mexico and the United States, multinational firms operating in Mexico have deferred investments and, in some cases, are considering relocating their factories abroad (Ando et al., 2024), although such displacement is limited for already-established investments (Shih, 2020).
+
+Based on this diagnosis, Plan M\'exico (Gobierno de M\'exico, 2025) sets out an import substitution strategy, particularly with respect to China, which seeks to increase productive capacities, employment, worker compensation, and domestic value added, driven by USMCA constraints and the renewed escalation of US tariff policy since 2025. The plan's own preparatory materials, presented separately from the National Development Plan in January 2025, translate this ambition into concrete sectoral targets for 2030: raising national content in cross-cutting manufacturing inputs by 20 percent, increasing the value added embedded in exports by 10 percent, and lifting public-procurement participation by domestic SMEs by 40 percent (Presidencia de la Rep\'ublica, 2025, p.~17). Tariffs and trade policies more broadly can, under these conditions, operate as instruments for reconfiguring productive location and inducing substitution across GVCs (Utar et al., 2023; Semieniuk, 2022).
+
+This perspective draws on the strategic trade literature, which moves beyond viewing tariffs as distortions and reconceptualizes them as instruments of industrial transformation. Rodrik (2011) argues that tariffs can be instruments of ``policy space'': for the design of industrial and technological policies consistent with countries' own productive structures and levels of development, even if this temporarily implies deviating from free international competition. This revisits the models of Krugman (1983) and Brander and Spencer (1984, 1985); Eaton and Grossman (1986), which, departing from perfect competition, argue that, since manufacturing is subject to increasing returns, trade barriers can be absorbed by rents, allowing domestic firms to gain scale, provided they manage to increase their productivity and the government eventually withdraws protection, avoiding rent capture by less efficient firms. Policies such as export subsidies or selective restrictions can, under these conditions, improve national welfare at the expense of other countries, in the same way that firms use investment or R\&D to gain advantages in oligopolistic markets.
+
+In this context, Plan M\'exico can be understood as Mexico's reaction to the second China shock, a policy initiative that seeks to implement trade and industrial policy actions as a mediator of US policies to combat trade surpluses that overflow traditional comparative advantage explanations and reflect, instead, a combination of industrial subsidies, directed credit to manufacturing firms, and financial mechanisms that prevent the appreciation of the Chinese currency and limit the absorption of imports. Although uncertainty persists regarding the causes of these imbalances, their most visible manifestation is the massive expansion of Chinese exports (Autor et al., 2016, 2021). In response, the predominant reaction in recipient countries has been the imposition of tariffs on Chinese goods, a measure supported by both protectionist sectors and various political currents (Freund et al., 2024).
+
+Pettis (2024) asserts that trade imbalances during the second China shock cannot be understood solely through comparative advantage, but are linked to macroeconomic configurations such as the repression of domestic consumption, the transfer of income toward sectors with increasing returns to scale, and the accumulation of external surpluses. Pettis describes the misalignments between savings, investment, and aggregate demand, as well as on the role of the Chinese financial system and state in generating export overcapacity. From this perspective, the ``China shocks'' influence the Mexican development trajectory by reinforcing patterns of subordinate insertion into GVCs, where growth in export volumes coexist with technological dependence and limited value-added capture (Oropeza Garc\'ia, 2024).
+
+Plan M\'exico and the reactivation of industrial policy can be justified as aimed at a transformation of manufacturing activity consisting of a compositional shift that, due to the extraordinary growth of Chinese export-oriented activities participating in global production processes, widened the divergence with activities not participating in such processes, oriented mainly toward the domestic market and locally integrated, affecting their economic importance, while their degree of integration declined (Xing, 2018). Kehoe and Xu (2025) illustrate this contrast directly: China's upgrading along the value chain has been driven by technological sophistication, infrastructure investment, and R\&D promotion, while Mexico's growth has remained constrained by its dependence on exporting the same products as part of the North American supply chain.
+
+The two China shocks can be interpreted as a manifestation of structural development problems in the case under study: asymmetric productive specialization, technological dependence, and external constraints. The first shock reflected China's insertion as a low-cost manufacturing platform, which displaced industrial production in advanced and semi-peripheral economies such as Mexico, deepening processes of deindustrialization worldwide (Autor et al., 2021). The second China shock is characterized by the expansion of productive capacity in medium- and high-technology sectors, driven by active industrial policies, subsidies, and directed credit, which intensifies global competition and reconfigures value chains. As a result, China's development trajectory has shifted from \textit{catching up} to \textit{forging ahead}, positioning itself as one of the two central players in the world economy, competing for the surplus of the dynamic economic sectors associated with the electronics-computing sector and artificial intelligence.
+
+An empirical literature running parallel to this policy debate has sought to classify exactly this kind of third-country response to US-China trade tensions. Freund, Mattoo, Mulabdic, and Ruta (2024) document that countries expanding their US market share as China's contracts, so-called \textit{connector countries}, follow one of two distinct patterns: \textit{trade reallocation}, in which domestic production substitutes for declining Chinese exports, or \textit{trade rerouting}, in which the connector country serves primarily as a transshipment point for goods of Chinese origin re-routed to avoid the tariff. Schulze and Xin (2025) formalize this reallocation-rerouting distinction and, using synthetic-control estimates across several Asian economies, show the two channels are empirically separable and carry different implications: reallocation reflects durable productive gains, while rerouting leaves the connector country structurally exposed to the same geoeconomic fragmentation it appears to profit from. The hybrid routes this paper documents sit at the intersection of these two categories rather than resolving cleanly into either: sectors where Mexican export growth, consistent with reallocation, coexists with a persistent, not merely transitional, Chinese presence in the same product category, consistent with, though not conclusive proof of, a rerouting or input-dependence channel. Fully adjudicating between these alternatives at the product level, as Freund (2025) does using shipment-level customs data to flag transshipment risk directly, would require data beyond what bilateral HS6 trade statistics can provide; we return to this limitation in Section~3.2 and in the Discussion.
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Methods}
+
+\subsection{Data}
+
+We draw bilateral trade data from UN Comtrade at the product level (HS6), restricted to manufacturing industries (HS chapters 28--96). Three monthly flows are constructed for each sector $s$: exports from Mexico to the United States ($X_{s,t} \equiv$ MEX$\to$US$_{s,t}$), exports from China to the United States ($M_{s,t} \equiv$ CHN$\to$US$_{s,t}$), and imports into Mexico from China (CHN$\to$MEX$_{s,t}$). We define two time windows: a pre-shock period $T_0$ (January 2016 -- December 2017) and a post-shock period $T_1$ (July 2018 -- October 2024), with 2018 treated as a transition year. For any variable $Z_{s,t}$, the window average is
+\begin{equation}
+\bar Z_s^{(\tau)} = \frac{1}{|T_\tau|} \sum_{t \in T_\tau} Z_{s,t}, \quad \tau \in \{0,1\}.
+\end{equation}
+
+\textbf{Incomplete-reporting-month exclusion.} Mexico's own export declarations to UN Comtrade (the source for MEX$\to$US) are submitted with a reporting lag. Whichever month was most recent when a given year's bulk file was retrieved therefore comes back systematically under-populated, in the most extreme cases at 3\% of that file's typical monthly row count, with no corresponding fall in actual trade. Left unaddressed, this manufactures spurious near-zero export values once absent rows are zero-filled in the panel. We detect it automatically: for each source file we flag any calendar month whose row count, after HS6 and manufacturing-chapter filtering, falls below 70\% of that file's own median monthly count, and we drop the entire calendar month from the panel's date spine for every flow and sector. Applied to 2016--2024, this flags six months within our estimation window (December 2016, December 2017, December 2019, December 2020, November 2022, and November 2023) plus November 2024, which falls after the window and shortens it to October 2024. The same procedure applied to the China-reported mirror flows (CHN$\to$US, CHN$\to$MEX) flags no months in any year, which locates the artifact in Mexico's own reporting lag. This generalizes, and replaces, an earlier, narrower practice of excluding December alone as a robustness check (Section~4.2, check (1)); the general procedure catches the same December-related gaps along with the previously undetected November gaps.
+
+Figure~\ref{fig:scatter_routes} classifies each sector $s$ according to the active presence of trade flows in the pre-tariff period, defined as a monthly average value exceeding \$1,000, into five trade routes. For each sector the log growth rates are computed as
+\begin{align}
+g^X_s &= \log\!\left(\bar X_s^{(1)} + \varepsilon\right) - \log\!\left(\bar X_s^{(0)} + \varepsilon\right), \\
+g^M_s &= \log\!\left(\bar M_s^{(1)} + \varepsilon\right) - \log\!\left(\bar M_s^{(0)} + \varepsilon\right),
+\end{align}
+where $\varepsilon > 0$ avoids taking the logarithm of zero. Note that $g^M_s$ tracks China's own exports \textit{to the United States}, not China's exports into Mexico. It measures China's continued competitive presence in the destination market, not Mexican reliance on Chinese inputs. A sector is a hybrid route when Mexican export expansion to the US market coexists with a persistent or growing Chinese presence in that same market, instead of one exporter cleanly displacing the other:
+\begin{equation}
+\text{Hybrid}_s = \mathbb{1}(g^X_s > 0 \wedge g^M_s \geq 0).
+\end{equation}
+This classification carries no claim about input sourcing. Whether Mexican producers in hybrid-route sectors draw on Chinese intermediate inputs is a separate question, addressed below using the CHN$\to$MEX flow. HS6-level trade data cannot tell an imported input apart from an import that competes with Mexican output in the same category. Settling that requires input-output data such as INEGI's Matriz Insumo-Producto, which lies outside this dataset.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_1.pdf}
+\caption{Pre/post shock change by HS6 category, disaggregated by trade route. ``Hybrid'' denotes sectors where Mexican export growth coexists with a non-declining Chinese presence in the US market for the same product; it is a competition-persistence classification, not a measure of Chinese input use. Authors' own elaboration.}
+\label{fig:scatter_routes}
+\end{figure}
+
+Figure~\ref{fig:scatter_routes} plots $\Delta\log(\text{CHN}\to\text{US})$ against $\Delta\log(\text{MEX}\to\text{US})$ for each HS6 manufacturing sector, disaggregated by pre-tariff trade route. In hybrid route sectors, where all three bilateral flows were active before the tariffs, the slope is near zero (0.06). Chinese and Mexican export flows to the US moved largely independently of one another, which is what tariff-induced demand substitution would produce. Sectors with only a Chinese pre-tariff US route (China direct, slope = 0.32) and sectors with no prior trade presence (no trade, slope = 0.58) show positive co-movement, driven by common sectoral shocks and by the mechanical amplification of small absolute changes in log space, respectively. The Mexico direct and mixed route panels also show slopes close to zero: Mexican exporters responded to their own demand conditions.
+
+Table~\ref{tab:summary} presents summary statistics for the estimation sample. Our panel covers 2,307 HS6 manufacturing product codes across 100 months from January 2016 to October 2024 (of 106 calendar months in that span, six are excluded as incomplete-reporting months, per the procedure described above), and yields 230,700 sector-months observations after restricting to codes present in all three trade flows. Pre-tariff monthly exports from Mexico to the US average \$34.22M at the HS6 level, compared to \$15.59M for Chinese exports to the US in the same sectors. China's mean pre-tariff share of combined US imports (the treatment variable) is 0.67, with substantial variation across sectors (SD~=~0.35), ranging from near-zero in sectors where Mexico historically dominated to near-unity in sectors where Chinese goods faced little Mexican competition.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary statistics}
+\label{tab:summary}
+\small
+\begin{tabular}{lc}
+\toprule
+\multicolumn{2}{l}{\textbf{Panel A: Panel structure}} \\
+\midrule
+Total observations & 230,700 \\
+Unique HS6 product codes & 2,307 \\
+HS2 sections & 41 \\
+Months & 100 (of 106 calendar months; 6 incomplete-reporting months excluded) \\
+Date range & Jan 2016 -- Oct 2024 \\
+Post-tariff cutoff & Jul 2018 (Section 301 List 1) \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+\begin{tabular}{lccccc c}
+\toprule
+\multicolumn{7}{l}{\textbf{Panel B: Trade flow values (USD millions, non-zero HS6-month observations)}} \\
+\midrule
+Flow & Mean & SD & P25 & Median & P75 & $n$ \\
+\midrule
+Mexico $\to$ US   & 34.22 & 187.10 & 0.32 & 2.11 & 12.14 & 131,717 \\
+China $\to$ Mexico & 2.07  & 10.66  & 0.05 & 0.26 & 1.04  & 183,143 \\
+China $\to$ US    & 15.59 & 101.42 & 0.24 & 1.50 & 7.21  & 210,568 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+\begin{tabular}{lcccc c}
+\toprule
+\multicolumn{6}{l}{\textbf{Panel C: Treatment variable --- China's pre-tariff US import share}} \\
+\midrule
+ & Mean & SD & P25 & Median & P75 \quad $n$ \\
+\midrule
+TreatShare$_s$ & 0.668 & 0.350 & 0.371 & 0.815 & 0.990 \quad 230,700 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+\begin{tabular}{lccc}
+\toprule
+\multicolumn{4}{l}{\textbf{Panel D: Monthly aggregate exports, pre- and post-tariff (USD billions)}} \\
+\midrule
+Period & Mexico $\to$ US & China $\to$ US & China $\to$ Mexico \\
+\midrule
+Pre-tariff (2016--2017) & 40.85 & 29.18 & 2.43 \\
+Post-tariff (Jul 2018--Oct 2024) & 46.45 & 34.04 & 4.29 \\
+Change (\%) & +13.7 & +16.7 & +76.4 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+\begin{tabular}{lc}
+\toprule
+\multicolumn{2}{l}{\textbf{Panel E: Productive capacity split}} \\
+\midrule
+ & HS6 codes \\
+\midrule
+High capacity (pre-tariff MEX$\to$US $\geq$ \$0.51M/month) & 975 \\
+Low capacity (pre-tariff MEX$\to$US $<$ \$0.51M/month) & 1,332 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} Panel A restricts to HS6 codes present in all three bilateral trade flows, after excluding six incomplete-reporting months (see Section~3.1). Panel B reports USD millions for non-zero HS6-month observations; structural non-trading zeros are retained in the regression. Panel C defines treatment as China's share of combined China+Mexico manufacturing imports to the US, averaged over 2016--2017. Panel D reports simple monthly averages across all panel HS6 codes. Panel E splits at the median pre-tariff Mexico$\to$US export level (\$0.51M/month); Section~4.1 additionally reports the capacity split re-estimated at tercile and quartile cutoffs. All values from UN Comtrade; manufacturing defined as HS2 sections 28--30, 32--34, 38--40, 54--64, 72--80, and 84--96.
+\end{minipage}
+\end{table}
+
+Figure~\ref{fig:trends} documents the aggregate trends of the three flows indexed to the 2016--2017 baseline. Total Mexican manufacturing exports to the US reached approximately 64\% above their pre-tariff level by late 2024, while Chinese exports to the US in the same sectors were only 14\% above baseline. Chinese exports to Mexico, our deflection diagnostic, grew substantially, reaching 129\% above baseline. That growth concentrated in intermediates rather than finished goods, which indicates supply chain deepening. These descriptive patterns motivate the identification strategy.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_2.pdf}
+\caption{Manufacturing export flows, indexed to pre-tariff baseline. \textit{Notes:} Monthly FOB values (USD) for manufacturing HS6 product codes across three bilateral trade flows: Mexico to the US (solid), China to the US (dashed), and China to Mexico (dash-dot). Index equals 100 at the 2016--2017 average. Vertical markers denote key policy events: Section 232 steel and aluminum tariffs (Mar 2018), Section 301 List 1 (Jul 2018), Section 301 List 3 (Sep 2018), and the US--China Phase One deal (Jan 2020). Shaded region is the pre-tariff baseline period. Source: UN Comtrade.}
+\label{fig:trends}
+\end{figure}
+
+\subsection{Pre-trends validation}
+
+A credible difference-in-differences design requires that sectors with high and low Chinese pre-tariff US market share were on parallel trajectories before the tariff shock. Figure~\ref{fig:es_nearshoring} presents the event study coefficients from estimating equation~(\ref{eq:eventstudy}) over a 24-month pre-period and 30-month post-period window, with December months excluded to remove Comtrade reporting issues. Formally, we estimate:
+\begin{equation}
+\log(1 + \text{MEX-US}_{s,t}) = \alpha_s + \alpha_t + \sum_{k \neq -1} \beta_k \left(\text{TreatShare}_s \times \mathbb{1}[t=k]\right) + \varepsilon_{s,t}
+\label{eq:eventstudy}
+\end{equation}
+where all coefficients are normalized to zero at the pre-period mean. The pre-period coefficients fluctuate around zero without trend (pre-period mean = 0.00, SD = 0.20), providing no evidence of differential pre-trends between high- and low-exposure sectors. The post-period coefficients are initially close to zero and begin to rise from approximately month +15 onward. The lag points to gradual production relocation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_3.pdf}
+\caption{Event study --- MEX$\to$US manufacturing exports (nearshoring test). \textit{Notes:} Coefficients from interacting the pre-tariff Chinese US import share with period dummies, normalized so the pre-period mean equals zero. Two-way fixed effects (HS6 + year-month). Standard errors clustered at the HS2 level (41 clusters). December months excluded. Filled circles denote months where the 95\% CI excludes zero. Shaded region is the pre-tariff period. $n = 221{,}472$.}
+\label{fig:es_nearshoring}
+\end{figure}
+
+The corresponding event study for the deflection outcome (Figure~\ref{fig:es_deflection}) shows a flat pre-period, then a persistent negative shift from around month +8 that deepens through 2022--2024. Immediate transit deflection would predict a positive post-period jump, so this pattern rules it out. The shape is that of a gradual contraction in Chinese import flows in these categories as Mexican production expands. Product-level trade data leave open whether that contraction reflects input-sourcing substitution or Chinese exporters losing ground for other reasons.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_4.pdf}
+\caption{Event study --- CHN$\to$MEX manufacturing exports (deflection test). \textit{Notes:} Same specification as Figure~\ref{fig:es_nearshoring}. The outcome variable is Chinese exports into Mexico at the HS6-month level. The statistically significant negative shift beginning at approximately month +8 rules out transit deflection and is consistent with, though does not on its own establish, a contraction of Chinese import flows tied to input-sourcing substitution as Mexican producers expand US-bound production.}
+\label{fig:es_deflection}
+\end{figure}
+
+\textbf{Scope of the design.} TreatShare$_s\times$Post$_t$ identifies the differential change after July 2018 in Mexican exports to the US and in Chinese exports into Mexico, across sectors that differed in their pre-tariff exposure to Chinese competition in the US market, conditional on HS6 and year-month fixed effects. Any shock correlated with TreatShare$_s$ would produce the same reduced-form pattern. A general trend toward nearshoring, USMCA-related investment decisions, or sector-specific US demand shocks qualify, if they were stronger in high-TreatShare sectors. The pre-trends check in Section~3.2 bears on the most direct version of this: high- and low-exposure sectors show no differential trajectory before July 2018. A shock that activates alongside the tariffs remains possible.
+
+The design is also silent on the mechanism. A positive coefficient on MEX$\to$US admits new production capacity, diverted existing capacity, or pure trade diversion with no change in Mexican production. Firm-level output, investment, and employment are unobserved here, so we leave the question open. ``Nearshoring mechanism'' below refers to the trade-flow pattern the data support: Mexican export growth concentrated in sectors where Chinese goods lost US market access, with no compensating rise in Chinese goods entering Mexico in those same sectors. Claims about production relocation, domestic value added, and employment would require other evidence.
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Results}
+
+Table~\ref{tab:main} presents the main regression results from estimating the two-equation system. All specifications include HS6 product fixed effects and year-month fixed effects, absorbing time-invariant sector characteristics and all aggregate shocks common to manufacturing exports in a given month. Standard errors are clustered at the HS2 section level (41 clusters). Formally, we estimate:
+\begin{align}
+\log(1 + \text{MEX-US}_{s,t}) &= \alpha_s + \alpha_t + \beta\left(\text{TreatShare}_s \times \text{Post}_t\right) + \varepsilon_{s,t} \label{eq:main1} \\
+\log(1 + \text{CHN-MEX}_{s,t}) &= \alpha_s + \alpha_t + \gamma\left(\text{TreatShare}_s \times \text{Post}_t\right) + \varepsilon_{s,t} \label{eq:main2}
+\end{align}
+where $s$ indexes HS6 product codes and $t$ indexes year-months. $\alpha_s$ are HS6 product fixed effects absorbing all time-invariant sector characteristics. $\alpha_t$ are year-month fixed effects absorbing aggregate shocks common to all sectors in a given month. TreatShare$_s$ is China's share of combined China+Mexico manufacturing imports to the US averaged over the pre-tariff period (2016--2017), measuring the intensity of competitive displacement. Post$_t = 1$ from July 2018 onward (Section 301 List 1). The coefficient $\beta$ in equation~(\ref{eq:main1}) tests whether Mexican exports to the US rose differentially in sectors most exposed to Chinese displacement (nearshoring). The coefficient $\gamma$ in equation~(\ref{eq:main2}) tests whether Chinese exports into Mexico rose in the same sectors (deflection).\footnote{We use \textit{deflection} as shorthand for this diagnostic, distinct from two narrower uses elsewhere in the literature: the classical customs-union sense, in which goods enter through a low-external-tariff member and continue duty-free to a high-tariff one, and the price-spillover sense in Grouws, Jeon, Lo Forte, and Pierce (2026), who document how US tariffs on China affect import prices in third, ``bystander,'' countries. Our usage is closer to what Freund (2025) and Schulze and Xin (2025) call \textit{transshipment} or \textit{trade rerouting}: a continued or growing flow of Chinese goods into Mexico in the sectors exposed to the tariff shock, which would indicate Mexico serving as a pass-through, short of proving it.} Both equations are estimated separately via OLS with the two-way fixed effects absorbed through iterative demeaning.
+
+\begin{table}[htbp]
+\centering
+\caption{Main results: effect of Chinese tariff exposure on Mexican and Chinese manufacturing trade flows}
+\label{tab:main}
+\begin{tabular}{lcc}
+\toprule
+ & (1) & (2) \\
+ & MEX$\to$US & CHN$\to$MEX \\
+ & (nearshoring test) & (deflection test) \\
+\midrule
+TreatShare$_s \times$ Post$_t$ & 1.580$^{***}$ & $-$0.249 \\
+ & (0.145) & (0.175) \\
+\midrule
+HS6 fixed effects & Yes & Yes \\
+Year-month fixed effects & Yes & Yes \\
+Observations & 230,700 & 230,700 \\
+HS6 codes & 2,307 & 2,307 \\
+HS2 clusters & 41 & 41 \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} OLS estimates with two-way fixed effects (HS6 product and year-month), absorbed via iterative demeaning. Outcome in column (1) is $\log(1+\text{MEX}\to\text{US}_{s,t})$ and in column (2) is $\log(1+\text{CHN}\to\text{MEX}_{s,t})$. TreatShare$_s$ is China's share of combined China+Mexico manufacturing imports to the US, averaged over 2016--2017. Post$_t = 1$ from July 2018 onward (Section 301 List 1). Standard errors in parentheses, clustered at the HS2 section level. Observation counts reflect non-zero trade flow observations after within-transformation. $^{***}p<0.01$.
+\end{minipage}
+\end{table}
+
+\textbf{Equation~(\ref{eq:main1}) --- Nearshoring test.} Column (1) reports the effect of Chinese tariff exposure on Mexican exports to the US. The coefficient $\hat\beta$ on TreatShare$_s \times$ Post$_t$ is 1.580 (SE = 0.145, $t=10.87$, $p<0.01$). Sectors where China held a one-unit higher pre-tariff share of US manufacturing imports saw approximately 158\% more growth in log Mexican exports after July 2018, relative to sectors where Mexico already dominated. This estimate is robust across specifications.
+
+\textbf{Equation~(\ref{eq:main2}) --- Deflection test.} Column (2) reports the parallel equation for Chinese exports into Mexico. The coefficient $\hat\gamma$ is $-0.249$ (SE = 0.175, $t=-1.42$), negative and statistically insignificant. In the sectors most displaced from the US market we detect no rise in Chinese exports into Mexico. Transit deflection predicts the opposite. The binary Section~301 specification in Section~4.2 returns a positive and significant coefficient for this same outcome, which we take up in Section~5. On the continuous-treatment estimate, transit deflection finds no support as the dominant pattern.
+
+The two equations together point to a nearshoring mechanism. Sectors where Chinese goods lost US market access sent more exports to the US, and took in no more Chinese goods while doing so.
+
+\subsection{Heterogeneity by productive capacity}
+
+The aggregate estimates mask heterogeneity in the adjustment mechanism. If nearshoring reflects production relocation to Mexico, the response should differ by Mexico's pre-existing productive capacity in each sector. Established manufacturers absorb displaced demand faster, and a sector's incumbent export volume to the US already reveals the capabilities, supplier relationships, and compliance infrastructure needed to serve that market (Hidalgo and Hausmann, 2009). We split the sample at the median pre-tariff (2016--2017) MEX$\to$US export level, \$0.51M per month, computed like TreatShare$_s$ entirely from the pre-period. HighCap$_s$ is therefore fixed before July 2018 and cannot be an artifact of the post-treatment outcomes it splits. The median serves as an assumption-free cutpoint. We re-estimate the split at tercile and quartile cutoffs below and find the same qualitative pattern at each. Table~\ref{tab:heterogeneity} reports the results.
+
+In low-capacity sectors, those where Mexico had minimal pre-tariff export presence, the nearshoring coefficient is large and significant ($\beta = 1.439$, $t=5.43$, $p<0.01$), while the deflection coefficient is negative but insignificant ($\beta=-0.232$, $t=-1.15$). Mexican exports surged in precisely the sectors where China was most displaced, with no corresponding rise in Chinese goods entering Mexico. New entry, demand capture, or fast capacity expansion by Mexican manufacturers taking the opening the tariffs created would all produce this.
+
+In high-capacity sectors, those where Mexico already had established export positions, the nearshoring coefficient is positive but statistically insignificant ($\beta = 0.254$, $t=1.06$), while the deflection coefficient is large and highly significant ($\beta=-1.496$, $t=-4.78$, $p<0.01$). Established Mexican manufacturers show no additional export surge, while Chinese imports into Mexico in these same categories fell significantly. Several things would produce this: these manufacturers restructuring input sourcing away from Chinese components, or Chinese exporters losing ground in the Mexican market to domestic or third-country suppliers for reasons unconnected to Mexican input baskets. Settling it requires an input-output crosswalk. What we report here is the trade-flow pattern.
+
+Low-capacity sectors show demand-side substitution, with Mexican producers capturing US markets vacated by Chinese exporters. High-capacity sectors show a contraction of Chinese imports in the same categories and no export-volume response, which is what supply-side restructuring away from Chinese inputs would look like. Both describe deepening integration.
+
+\begin{table}[htbp]
+\centering
+\caption{Heterogeneity by Mexican pre-tariff productive capacity}
+\label{tab:heterogeneity}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{High capacity} & \multicolumn{2}{c}{Low capacity} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & (1) & (2) & (3) & (4) \\
+ & MEX$\to$US & CHN$\to$MEX & MEX$\to$US & CHN$\to$MEX \\
+\midrule
+TreatShare$_s \times$ Post$_t$ & 0.254 & $-$1.496$^{***}$ & 1.439$^{***}$ & $-$0.232 \\
+ & (0.241) & (0.313) & (0.265) & (0.202) \\
+\midrule
+HS6 fixed effects & Yes & Yes & Yes & Yes \\
+Year-month fixed effects & Yes & Yes & Yes & Yes \\
+Observations & 97,500 & 97,500 & 133,200 & 133,200 \\
+HS6 codes & 975 & 975 & 1,332 & 1,332 \\
+HS2 clusters & 38 & 38 & 41 & 41 \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} Same specification as Table~\ref{tab:main}, estimated separately on high- and low-capacity subsamples. High (low) capacity denotes HS6 codes where Mexico's pre-tariff monthly exports to the US were above (below) the sample median of \$0.51M/month, used as a proxy for Mexico's pre-existing productive capacity in that sector. Standard errors in parentheses, clustered at the HS2 section level. In high-capacity sectors, Mexican export volumes do not surge (insignificant) but Chinese flows into Mexico fall significantly. In low-capacity sectors, Mexican exports rise strongly without a corresponding increase in Chinese imports into Mexico. A formal test of whether these slopes genuinely differ, rather than two separately estimated subsamples compared informally, is reported immediately below. $^{***}p<0.01$.
+\end{minipage}
+\end{table}
+
+\textbf{Formal test of the capacity-split difference.} Table~\ref{tab:heterogeneity} estimates the two subsamples separately, which only describes the difference between $\hat\gamma_{\text{high}}=-1.496$ and $\hat\gamma_{\text{low}}=-0.232$ informally; it does not by itself establish that the two slopes are statistically distinguishable. We therefore re-estimate both outcomes on the pooled sample with an explicit interaction term, TreatShare$_s\times$Post$_t\times$HighCap$_s$, which directly tests whether the high-capacity slope differs from the low-capacity slope (the omitted category):
+\begin{align}
+\log(1+Y_{s,t}) = \alpha_s + \alpha_t + \beta\left(\text{TreatShare}_s\times\text{Post}_t\right) + \theta\left(\text{TreatShare}_s\times\text{Post}_t\times\text{HighCap}_s\right) + \varepsilon_{s,t}
+\end{align}
+where $\beta$ is the low-capacity slope and $\theta$ is the difference attributable to high capacity (HighCap$_s$ itself is time-invariant and absorbed by the HS6 fixed effect). Table~\ref{tab:interaction} reports the result.
+
+\begin{table}[htbp]
+\centering
+\caption{Formal test of the high- vs.\ low-capacity difference}
+\label{tab:interaction}
+\small
+\begin{tabular}{lcc}
+\toprule
+ & MEX$\to$US & CHN$\to$MEX \\
+\midrule
+TreatShare$_s\times$Post$_t$ (low-cap slope) & 1.528$^{***}$ & $-$0.294$^{*}$ \\
+ & (0.152) & (0.151) \\
+$\times$HighCap$_s$ (difference) & $-$1.319$^{***}$ & $-$1.169$^{***}$ \\
+ & (0.244) & (0.205) \\
+\midrule
+Implied high-capacity slope & 0.209 & $-$1.464 \\
+HS6 fixed effects & Yes & Yes \\
+Year-month fixed effects & Yes & Yes \\
+Observations & \multicolumn{2}{c}{230,700} \\
+HS6 codes & \multicolumn{2}{c}{2,307} \\
+HS2 clusters & \multicolumn{2}{c}{41} \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} Pooled sample, single regression per outcome; HighCap$_s$ is absorbed by the HS6 fixed effect and enters only interacted. The implied high-capacity slope (low-capacity coefficient plus the interaction) is reported for comparison with Table~\ref{tab:heterogeneity}; minor numerical differences from the separately estimated subsamples reflect the pooled vs.\ split demeaning. $^{*}p<0.1$, $^{**}p<0.05$, $^{***}p<0.01$.
+\end{minipage}
+\end{table}
+
+The interaction term is highly significant for both outcomes ($t=-5.41$ for MEX$\to$US, $t=-5.72$ for CHN$\to$MEX), which establishes that the slopes in Table~\ref{tab:heterogeneity} genuinely differ. Re-estimating the same interaction at the 33rd/67th-percentile (tercile) and 25th/75th-percentile (quartile) pre-tariff MEX$\to$US cutoffs leaves the interaction term large, negative, and significant at $p<0.01$ for both outcomes at every cutoff. Implied high-capacity MEX$\to$US slopes range from $-0.01$ to $0.67$ and implied high-capacity CHN$\to$MEX slopes from $-1.13$ to $-1.75$. The capacity-split pattern, no nearshoring surge alongside a significant deflection contraction in high-capacity sectors, holds throughout the distribution of pre-tariff export presence.
+
+\subsection{Robustness}
+
+Table~\ref{tab:robustness} assesses the sensitivity of the main estimates to specification choices.
+
+\textbf{Excluding all December months.} The baseline already drops six incomplete-reporting months found automatically (Section~3.1), four of them Decembers. As a stricter check we drop every remaining December from the baseline as well, flagged or not, to guard against residual December seasonality in Comtrade reporting. That removes 9,228 further sector-months, 4.0\% of the clean baseline, leaving 221,472 observations. The nearshoring coefficient falls to 1.159 ($t=7.11$) and stays highly significant. The deflection coefficient barely moves, at $-0.256$ ($t=-1.46$), and stays insignificant. The main findings hold under this stricter rule.
+
+\textbf{Alternative treatment variable.} In place of the pre-tariff share, we build a treatment variable from the realized decline in China's US import share between 2017 and 2019, which measures displacement that actually occurred. The nearshoring coefficient rises to 2.061 (SE = 0.230, $t=8.95$, $p<0.01$), the largest move off the baseline among our checks. The realized-displacement measure concentrates identification on sectors where the tariff shock bound hardest, which accounts for the size. The deflection coefficient is 0.121 and insignificant ($t=0.28$), again showing no systematic transit rerouting.
+
+\textbf{Dropping automotive (HS87).} Vehicles and parts are Mexico's largest manufacturing export category and carry USMCA-specific rules of origin that could confound the tariff identification. Dropping HS87 leaves 224,700 observations, 97.4\% of the baseline. The nearshoring coefficient is 1.591 (SE = 0.153, $t=10.39$, $p<0.01$) and the deflection coefficient $-0.223$ (SE = 0.183, $t=-1.22$, insignificant). Both sit within a hair of the full baseline. The core results hold without automotive.
+
+\textbf{Binary Section~301 treatment (control group check).} TreatShare$_s$ captures the intensity of pre-tariff Chinese displacement and assigns every sector in the sample some value of it, which leaves the design without an explicit untreated reference group. We therefore replace TreatShare$_s \times$ Post$_t$ with a binary indicator, OnList301$_s$, equal to 1 if the HS6 code was ever placed on Section~301 Lists~1--3 or List~4A, and 0 otherwise. (Those are the tariff actions that took effect and stayed in force; List~4B was suspended under the Phase One agreement and never implemented.) Codes never subject to any Section~301 action form the untreated control group: 2,151 treated and 269 control codes across 41 HS2 sections. The nearshoring coefficient here is 0.404 (SE~=~0.265, $t=1.52$), smaller than the continuous-treatment baseline and statistically indistinguishable from it. The deflection coefficient is 0.927 (SE~=~0.388, $t=2.39$, $p<0.05$), positive and significant, carrying the opposite sign from column~(2) of Table~\ref{tab:main}.
+
+We ran two further checks on that divergence. The first concerns coverage: several HS2 sections contain no untreated codes, so the control group sits unevenly across manufacturing. Restricting to the 28 sections with common support barely moves the estimate (0.916, SE~=~0.395, $t=2.32$, $n=194{,}600$). The second concerns pre-trends: an event-study version of the binary specification gives much noisier pre-period coefficients for the deflection outcome than the continuous design does, with no visible trend in them. We read the binary result as a real divergence from the continuous-treatment finding, estimated with less pre-period precision than the main specification. Section~5 takes up what it implies.
+
+\begin{table}[htbp]
+\centering
+\caption{Robustness checks}
+\label{tab:robustness}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Baseline} & \multicolumn{2}{c}{(1) Drop December} & \multicolumn{2}{c}{(2) Alt.\ treatment} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & MEX$\to$US & CHN$\to$MEX & MEX$\to$US & CHN$\to$MEX & MEX$\to$US & CHN$\to$MEX \\
+\midrule
+TreatShare$_s\times$Post$_t$ & 1.580$^{***}$ & $-$0.249 & 1.159$^{***}$ & $-$0.256 & 2.061$^{***}$ & 0.121 \\
+ & (0.145) & (0.175) & (0.163) & (0.175) & (0.230) & (0.436) \\
+HS6 FE & Yes & Yes & Yes & Yes & Yes & Yes \\
+Year-month FE & Yes & Yes & Yes & Yes & Yes & Yes \\
+Observations & \multicolumn{2}{c}{230,700} & \multicolumn{2}{c}{221,472} & \multicolumn{2}{c}{227,900} \\
+HS2 clusters & \multicolumn{2}{c}{41} & \multicolumn{2}{c}{41} & \multicolumn{2}{c}{41} \\
+\bottomrule
+\end{tabular}%
+}
+
+\vspace{1em}
+
+\resizebox{0.85\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{(3) Drop HS87} & \multicolumn{2}{c}{(4) Binary Section 301 treatment} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MEX$\to$US & CHN$\to$MEX & MEX$\to$US & CHN$\to$MEX \\
+\midrule
+TreatShare$_s\times$Post$_t$ & 1.591$^{***}$ & $-$0.223 & -- & -- \\
+ & (0.153) & (0.183) & & \\
+OnList301$_s\times$Post$_t$ & -- & -- & 0.404 & 0.927$^{**}$ \\
+ & & & (0.265) & (0.388) \\
+HS6 FE & Yes & Yes & Yes & Yes \\
+Year-month FE & Yes & Yes & Yes & Yes \\
+Observations & \multicolumn{2}{c}{224,700} & \multicolumn{2}{c}{230,700} \\
+HS2 clusters & \multicolumn{2}{c}{40} & \multicolumn{2}{c}{41} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{0.5em}
+
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} All specifications use OLS with two-way fixed effects (HS6 product and year-month) and standard errors clustered at the HS2 section level. Outcome variables are $\log(1+\text{MEX}\to\text{US})$ and $\log(1+\text{CHN}\to\text{MEX})$. The baseline replicates Table~\ref{tab:main}, which already excludes six automatically detected incomplete-reporting months (Section~3.1). (1)~Drop all December: additionally excludes every remaining December month from the baseline, beyond the incomplete-reporting months already removed, as a further check against residual seasonality in Comtrade reporting; the nearshoring estimate falls to 1.159 but remains highly significant. (2)~Alt.\ treatment: replaces TreatShare$_s$ with the realized decline in China's US import share from 2017 to 2019 ($\Delta$Share$_s$), capturing actual competitive displacement; the nearshoring coefficient rises to 2.061. (3)~Drop HS87: excludes vehicles and parts, subject to USMCA-specific rules of origin; results are virtually unchanged. (4)~Binary Section~301 treatment: replaces the continuous TreatShare$_s$ with a binary indicator of formal Section~301 list membership (Lists~1--3 and~4A), providing an explicit untreated control group of HS6 codes never subject to tariff action; the deflection coefficient reverses sign relative to the continuous-treatment baseline (see Section~4.3 for discussion). Standard errors in parentheses. $^{**}p<0.05$, $^{***}p<0.01$.
+\end{minipage}
+\end{table}
+
+\subsection{Extension: full-year 2025}
+
+The baseline panel ends in October 2024. We extend it through December 2025 to test whether the documented patterns persist into a seventh post-treatment year, and because 2025 is itself of independent interest: it is the year in which Mexico, partly under US pressure over Chinese transshipment, began its own tariff actions targeting Chinese imports. Because China had not yet submitted its own 2025 monthly returns to UN Comtrade as of this writing, the 2025 CHN$\to$MEX and CHN$\to$US flows are constructed from partner-country mirror statistics (Mexico's and the United States' own import declarations, respectively) rather than China's direct export declarations used in 2016--2024; MEX$\to$US for 2025 is likewise drawn from US import declarations. Mirror and direct statistics can diverge somewhat in valuation convention (CIF for import declarations versus FOB for export declarations) and timing, so we interpret the 2025 estimates as suggestive rather than placing them on identical footing with the 2016--2024 baseline.
+
+To avoid conflating the original Section~301 shock with whatever began in 2025, we add a separate post-indicator, Post2025$_t = 1$ from January 2025 onward, estimated jointly with the original Post$_t$ (from July 2018):
+\begin{align}
+\log(1 + Y_{s,t}) = \alpha_s + \alpha_t + \beta\left(\text{TreatShare}_s \times \text{Post}_t\right) + \delta\left(\text{TreatShare}_s \times \text{Post2025}_t\right) + \varepsilon_{s,t}
+\end{align}
+for $Y \in \{\text{MEX-US}, \text{CHN-MEX}\}$. Table~\ref{tab:ext2025} reports $\hat\delta$ alongside $\hat\beta$, re-estimated on the extended sample, for both the continuous TreatShare$_s$ and binary OnList301$_s$ treatments.
+
+\begin{table}[htbp]
+\centering
+\caption{Extension through December 2025: separate Post2018 and Post2025 terms}
+\label{tab:ext2025}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Continuous (TreatShare$_s$)} & \multicolumn{2}{c}{Binary (OnList301$_s$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MEX$\to$US & CHN$\to$MEX & MEX$\to$US & CHN$\to$MEX \\
+\midrule
+$\times$Post2018$_t$ & 1.605$^{***}$ & $-$0.225 & 0.344 & 0.835$^{**}$ \\
+ & (0.129) & (0.174) & (0.235) & (0.354) \\
+$\times$Post2025$_t$ & 1.530$^{***}$ & $-$1.518$^{***}$ & 0.606 & 0.771$^{**}$ \\
+ & (0.445) & (0.512) & (0.466) & (0.386) \\
+\midrule
+HS6 fixed effects & Yes & Yes & Yes & Yes \\
+Year-month fixed effects & Yes & Yes & Yes & Yes \\
+Observations & \multicolumn{2}{c}{291,427} & \multicolumn{2}{c}{291,427} \\
+HS6 codes & \multicolumn{2}{c}{2,579} & \multicolumn{2}{c}{2,579} \\
+HS2 clusters & \multicolumn{2}{c}{41} & \multicolumn{2}{c}{41} \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+
+\begin{minipage}{\textwidth}
+\small\textit{Notes:} Sample extends to December 2025; the HS6 universe differs slightly from Table~\ref{tab:main} (2,579 vs.\ 2,307 codes) because the common-codes intersection is taken across all three flows for 2016--2025 rather than 2016--2024, and because six incomplete-reporting months are excluded as in the baseline (Section~3.1). $^{**}p<0.05$, $^{***}p<0.01$.
+\end{minipage}
+\end{table}
+
+Nearshoring continues. The Post2025 coefficient on MEX$\to$US is positive and significant (1.530, $t=3.44$), sitting on top of a Post2018 effect that barely moves, so the reallocation documented in the baseline did not stall. The continuous-treatment deflection coefficient, insignificant for 2018--2024, turns sharply negative and significant for 2025 alone ($-1.518$, $t=-2.96$). In the sectors most exposed under TreatShare$_s$, Chinese flows into Mexico contracted far more than over the rest of the post period. A year-by-year version of this specification puts the deflection coefficient close to zero from 2019 through 2024, ranging from $0.21$ in 2022 to $-0.06$ in 2024 and never individually significant after 2019, then breaks sharply in 2025 ($-1.413$, $t=-3.22$). Nothing trends through 2019--2024, which places the shift in 2025 itself, plausibly tied to Mexico's own 2025 tariff measures on Chinese imports. The 2025 data cover a single year and come from mirror statistics, so the result is provisional. Finally, under the binary OnList301$_s$ treatment, the deflection reversal documented in Table~\ref{tab:robustness} persists into 2025 (0.771, $t=2.00$) at a magnitude comparable to the 2018--2024 estimate, indicating it is not an artifact confined to the original sample window.
+
+Figures~\ref{fig:es_nearshoring_ext} and~\ref{fig:es_deflection_ext} plot the full monthly event study underlying this discussion, extending Figures~\ref{fig:es_nearshoring} and~\ref{fig:es_deflection} through December 2025. The nearshoring coefficient (Figure~\ref{fig:es_nearshoring_ext}) continues its gradual post-2018 rise through the extended window and steps up further after Mexico's own January 2025 tariff action, while the deflection coefficient (Figure~\ref{fig:es_deflection_ext}) shows a pronounced, discontinuous drop coinciding with the same date, visually corroborating the sharp 2025-only break reported in Table~\ref{tab:ext2025}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_3_ext2025.pdf}
+\caption{Event study --- MEX$\to$US manufacturing exports, extended through December 2025 (nearshoring test). \textit{Notes:} Same specification as Figure~\ref{fig:es_nearshoring}, extended to a window of $-24$ to $+88$ months relative to July 2018. The dotted vertical line marks Mexico's own January 2025 tariff action on Chinese imports. 2025 flows are constructed from partner-country mirror statistics (see Section~4.3).}
+\label{fig:es_nearshoring_ext}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/figure_4_ext2025.pdf}
+\caption{Event study --- CHN$\to$MEX manufacturing exports, extended through December 2025 (deflection test). \textit{Notes:} Same specification as Figure~\ref{fig:es_deflection}, extended as in Figure~\ref{fig:es_nearshoring_ext}. The sharp deepening beginning at month $+78$ coincides with Mexico's own January 2025 tariff action on Chinese imports.}
+\label{fig:es_deflection_ext}
+\end{figure}
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Discussion}
+
+The results establish three facts about the Mexico--China--US trade triangle during the Section~301 episode. First, Mexican manufacturing exports to the US grew significantly faster in sectors where Chinese goods lost the most US market access. The effect is large ($\hat\beta=1.580$), precisely estimated ($t=10.87$), and survives alternative treatment definitions and sample restrictions. Second, no corresponding rise in Chinese goods entering Mexico accompanied that increase, which rules out transit deflection as the dominant aggregate mechanism. Third, splitting by productive capacity shows that these two facts conceal different processes in different parts of manufacturing.
+
+In the aggregate, Mexico benefited from the US-China decoupling. Structurally, this is what Eaton--Kortum-type models predict: a tariff-induced change in relative prices diverts trade toward third countries holding a comparative advantage in the affected sectors (Eaton and Kortum, 2002). Geographic proximity, USMCA preferential access, and an existing manufacturing base let Mexico absorb displaced demand faster than other candidates. A one-unit increase in China's pre-tariff share buys a 158\% differential increase in log Mexican exports. A magnitude that size points to tariff-induced demand shifts as the operating mechanism. The binary Section~301 check (Table~\ref{tab:robustness}, panel~4) speaks to a known difficulty with continuous treatment. TreatShare$_s$ leaves the baseline without an explicit untreated reference group, and under two-way fixed effects with heterogeneous treatment intensity that can produce negatively weighted comparisons across differently exposed sectors (cf.\ Callaway, Goodman-Bacon, and Sant'Anna, 2024; de Chaisemartin and D'Haultf\oe uille, 2020). Re-estimating with formal list membership as a binary treatment isolates a control group of never-tariffed codes, independent of exposure intensity. The nearshoring result survives this check: the binary-treatment coefficient (0.404) runs in the same direction as the continuous-treatment baseline, smaller and less precisely estimated. The deflection result reverses. The continuous specification found no significant increase in Chinese flows into Mexico; the binary one finds a positive, significant coefficient (0.927, $p<0.05$). The reversal holds when the sample is restricted to sections with common support (Section~4.2) and when it runs through 2025 (Section~4.3).
+
+We can account for this in two ways. TreatShare$_s$ assigns every sector some treatment intensity, which would dilute a deflection signal concentrated among the products formally listed under Section~301, the comparison the binary design isolates. Alternatively, the binary control group, defined by list membership, may collect products that differ from treated ones along dimensions correlated with both list placement and later Chinese export growth into Mexico, in which case the binary coefficient partly measures selection into tariff lists. Separating the two requires list-assignment information we lack, such as whether list membership tracked US industry petitions keyed to anticipated Chinese competitiveness. We leave that to future work and report both estimates.
+
+In low-capacity sectors, where Mexico had low pre-tariff export presence, the nearshoring coefficient is large and significant ($\hat\beta=1.439$, $t=5.43$) while the deflection coefficient is insignificant, which suggests demand-side substitution: Mexican producers, or new entrants to the sector, captured market space from Chinese exporters in the US, without a measurable change in Chinese import flows into Mexico in the same categories. In high-capacity sectors, where established Mexican manufacturers already held US export positions, the nearshoring coefficient is insignificant ($\hat\beta=0.254$, $t=1.06$) while the deflection coefficient turns large and negative ($\hat\gamma=-1.496$, $t=-4.78$). Chinese imports into Mexico in these categories fell significantly while Mexican exports to the US held flat. A contraction without an export surge is what established producers diversifying input sourcing away from China would produce. Chinese exporters losing share in the Mexican market for reasons unconnected to any firm's input basket would produce it too. Our product-level data leave this open: an HS6 code assigned to a Mexican export sector need not correspond to the inputs actually used to produce it.
+
+The two mechanisms carry different implications for how durable nearshoring is and for who gains from it. Demand-side substitution in low-capacity sectors reflects capacity expansion: new investment, supplier relationships, employment in Mexican manufacturing. Gains of that kind may hold even if US-China tensions ease. The contraction of Chinese import flows in high-capacity sectors is harder to place. If it reflects input-sourcing substitution, the substitution could mean diversification or fragmentation, depending on whether Chinese inputs were cheap or technically specific. Settling that needs firm-level data on input prices and productivity, which lies beyond this study.
+
+Several limits bound this interpretation. Product-level trade data cannot tell an imported productive input apart from an import that competes with domestic output under the same HS6 code. Our deflection and hybrid-route measures therefore document the persistence or contraction of Chinese trade flows within a product category. Evidence about Mexican manufacturers' input sourcing would need firm- or sector-level input-output data. The treatment variable, China's pre-tariff US import share, captures exposure to potential displacement; actual tariff incidence at the HS6 level varied, since Section~301 rates differed within manufacturing and some codes were exempted. The alternative treatment built on realized 2017-to-2019 share changes partly addresses this and gives a larger nearshoring estimate ($\hat\beta=2.061$), and the binary Section~301 specification offers a second check grounded in formal list membership. The analysis leaves the extensive margin, new Mexican exporters entering displaced sectors, indistinguishable from the intensive margin, existing exporters shipping more, a distinction that matters for aggregate productivity. Finally, the main specification runs on the 2016--2024 panel and Section~4.3 extends it through December 2025. That extension leans on partner-country mirror statistics for flows China has not yet reported directly. Its single added year shows a marked acceleration in the deflection coefficient alongside the start of Mexico's own tariff actions against Chinese imports, which reads as continued policy flux. The post-2024 period remains open.
+
+The evidence supports reading the 2018--2024 episode as real nearshoring: a restructuring of North American manufacturing supply chains in response to tariff-induced relative price changes, not a statistical artifact and not transshipment. That this restructuring ran through different mechanisms in established and in emerging sectors matters for industrial policy. Interventions meant to accelerate nearshoring may work better aimed at the low-capacity sectors, where demand substitution is already happening on its own and where investment subsidies could amplify and consolidate capacity gains.
+
+% ══════════════════════════════════════════════════════════════════════════
+\section{Conclusions}
+
+Overall, the dynamics of nearshoring have affected Mexico's integration routes into GVCs, creating opportunities but also revealing limitations associated with structural dependence (Hern\'andez and Ben\'itez, 2023). The two China shocks provide the structural breaks for these dynamics: the first displaced Mexican manufacturing by introducing China as a low-cost platform; the second, characterized by Chinese industrial upgrading into medium- and high-technology sectors, has intensified competitive pressure in the same product markets Mexico now exports to the US. The coexistence of this sustained Chinese competitive presence with Mexico's own export growth suggests that growth is accompanied by, and may in part be sustained by, continued access to competitively priced Chinese goods in the same product categories, though our product-level data cannot establish whether this reflects input use as opposed to continued product-market competition between Mexican and Chinese output.
+
+Our classification of products into hybrid routes captures this tension. Hybrid route sectors, where Mexican export expansion to the United States coexists with China's continued competitive presence in the same categories, dominate high-capacity manufacturing. There, nearshoring reorganizes the triangular relationship while leaving both exporters in place, which is consistent with continued embedding in Chinese-linked input networks. Low-capacity sectors show a cleaner substitution dynamic, which suggests productive disconnection from China comes more easily where Mexican manufacturers were already at the margin of the supply chain. These findings describe partial nearshoring, a regional rearticulation of value chains.
+
+Our initial framing described nearshoring as a reassertion of hegemonic control over strategic assets and innovation rents, in which control over technology, standards, and intangible assets remains concentrated in US and Chinese firms, reproducing a pattern of asymmetric integration. In this sense, Mexico's insertion into GVCs continues to be predominantly passive: participation, whether through its territory, foreign direct investment, or domestic firms, concentrated in non-strategic links that do not generate extraordinary or relative surpluses and therefore do not build domestic productive capacities capable of raising labour productivity or domestic value added, oriented instead toward the productive and geopolitical objectives of the United States, with Mexican industrial and trade policy operating, de facto, as an appendage of US industrial strategy.
+
+This integration is reinforced by the USMCA guidelines, which codify productive integration with the United States and a reduced scope for Mexican trade diversification, and the erratic character of recent negotiations between Mexico and the United States. These external constraints are compounded by internal limitations that Mexico's ``new industrial policy'' fails to address. Mexico maintains a high degree of productive heterogeneity, with a business environment dominated by small and medium enterprises with a history of low productivity. However, the focus of Plan M\'exico is on strategic sectors linked to exports to the United States, and lacks a clear policy for national productive integration, beyond an import substitution narrative that has consisted of a tariff-based trade policy within a low-public-investment, fiscally conservative framework.
+
+We conclude that export growth and Mexico's position as the United States' main trading partner do not substantially modify the dependent manufacturing structure, but mainly reorganize it. The persistence of hybrid routes under conditions of the second China shock suggests that the reorganization is asymmetric: Mexico captures the export volume while China retains the input rents. Nearshoring risks consolidating a pattern of subordinate specialization, in which Mexico finds itself caught between the industrial strategies of its two dominant partners and lacks the capacity to modify the conditions of its own integration. The absence of longer-term policy commitments suggests that industrial policy remains at a superficial level, responding primarily to short-term reorganizations of US production rather than translating into a strategy for building technological and labor capabilities. The results suggest that a window of opportunity exists, but it is narrow and closing. Capitalizing on it requires more than passive FDI attraction: Mexico needs an active industrial policy that invests in critical infrastructure, identifies strategic niches within GVCs, supports domestic firms in acquiring productive and technological capabilities, and implements a human capital strategy capable of generating the skilled workforce these transitions demand (Gereffi, 2025). This means developing the bureaucratic, technological, and private-sector capacities necessary to advance Mexico's own objectives through international and public-private partnerships, not merely to serve as a functional space for other countries' industrial strategies.
+
+% ══════════════════════════════════════════════════════════════════════════
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the author(s) used Claude (Anthropic) to assist with coding and data processing, language editing of the manuscript's prose, and debugging of the Python and \LaTeX{} code used to construct the tables and figures. After using this tool, the author(s) reviewed and edited the content as needed and take full responsibility for the content of the published article.
+
+\section*{Author contributions}
+Vladimir M\'arquez Stone: Conceptualization, Data curation, Formal analysis, Methodology, Software, Visualization, Writing -- original draft. Seyka Sandoval: Conceptualization, Supervision, Writing -- review and editing.
+
+\section*{Declaration of competing interests}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Data availability}
+The bilateral trade data used in this study are publicly available from UN Comtrade Plus (\url{https://comtradeplus.un.org/}). Replication code is available at \url{https://github.com/vladimir-marquez-stone/hybridroutes-article} (DOI: 10.5281/zenodo.19935467).
+
+% ══════════════════════════════════════════════════════════════════════════
+\section*{References}
+
+\begin{sloppypar}
+\noindent\hangindent=1.5em Ando, M., Hayakawa, K., Kimura, F. (2024). Supply chain decoupling: Geopolitical debates and economic dynamism in East Asia. \textit{Asian Economic Policy Review}, 19, 62--79.
+
+\noindent\hangindent=1.5em Autor, D.H., Dorn, D., Hanson, G.H. (2016). The China shock: Learning from labor-market adjustment to large changes in trade. \textit{Annual Review of Economics}, 8, 205--240.
+
+\noindent\hangindent=1.5em Autor, D.H., Dorn, D., Hanson, G.H. (2021). On the persistence of the China shock. NBER Working Paper w29401.
+
+\noindent\hangindent=1.5em B\'arcena, A., Bielschowsky, R., Torres, M. (2022). El pensamiento de la CEPAL (2009--2018): hacia una estrategia neoestructuralista de desarrollo basada en un enfoque de derechos. \textit{El Trimestre Econ\'omico}, 89, 73--109.
+
+\noindent\hangindent=1.5em Basave Kunhardt, J., Montiel, P., Sandoval, S. (2024). Implementaci\'on de la Pol\'itica Industrial Digital en M\'exico: desaf\'ios y estrategias. In A. Oropeza Garc\'ia (Ed.), \textit{Hacia una nueva visi\'on del desarrollo industrial digital en M\'exico}. INADI / Consejo Coordinador Empresarial.
+
+\noindent\hangindent=1.5em Basave Kunhardt, J., Montiel Mart\'inez, P., Sandoval, S. (2023). De la atracci\'on de la IED a la incorporaci\'on de valor agregado nacional. In J. Basave (Ed.), \textit{Balance de la pol\'itica econ\'omica en M\'exico}. UNAM, Instituto de Investigaciones Econ\'omicas.
+
+\noindent\hangindent=1.5em Blyde, J. (2014). Mexico's participation in global supply chains: The challenge of adding Mexican value. \textit{Applied Economics Letters}, 21, 501--504.
+
+\noindent\hangindent=1.5em Brander, J.A., Spencer, B.J. (1984). Tariff protection and imperfect competition. In H. Kierzkowski (Ed.), \textit{Monopolistic Competition and Product Differentiation and International Trade}. Oxford University Press.
+
+\noindent\hangindent=1.5em Brander, J.A., Spencer, B.J. (1985). Export subsidies and international market share rivalry. \textit{Journal of International Economics}, 18, 83--100.
+
+\noindent\hangindent=1.5em Callaway, B., Goodman-Bacon, A., Sant'Anna, P.H.C. (2024). Difference-in-differences with a continuous treatment. NBER Working Paper w32117.
+
+\noindent\hangindent=1.5em Castillo, J., de Vries, G.J. (2018). The domestic content of Mexico's maquiladora exports: A long-run perspective. \textit{Journal of International Trade \& Economic Development}, 27, 200--219.
+
+\noindent\hangindent=1.5em de Chaisemartin, C., D'Haultf\oe uille, X. (2020). Two-way fixed effects estimators with heterogeneous treatment effects. \textit{American Economic Review}, 110(9), 2964--2996.
+
+\noindent\hangindent=1.5em Dur\'an Lima, J.E., Zaclicever, D. (2013). La Am\'erica Latina y el Caribe en las cadenas internacionales de valor. CEPAL Serie Comercio Internacional.
+
+\noindent\hangindent=1.5em Eaton, J., Grossman, G.M. (1986). Optimal trade and industrial policy under oligopoly. \textit{Quarterly Journal of Economics}, 101, 383--406.
+
+\noindent\hangindent=1.5em Eaton, J., Kortum, S. (2002). Technology, geography, and trade. \textit{Econometrica}, 70, 1741--1779.
+
+\noindent\hangindent=1.5em Flach, L., Baur, A. (2025). The effect of Trump tariffs on Mexico and Canada. EconPol Policy Brief 70.
+
+\noindent\hangindent=1.5em Freund, C. (2025). \textit{The China wash: Tracking products to identify tariff evasion through transshipment}. UC San Diego School of Global Policy and Strategy, Policy Brief.
+
+\noindent\hangindent=1.5em Freund, C., Mattoo, A., Mulabdic, A., Ruta, M. (2024). Is US trade policy reshaping global supply chains? \textit{Journal of International Economics}, 152, 104011.
+
+\noindent\hangindent=1.5em Freund, C., Mattoo, A., Mulabdic, A., Ruta, M., Wilczynska, K. (2025). Enduring dependence: De minimis, transshipment, and US-China trade. State of the Global Economy.
+
+\noindent\hangindent=1.5em Garrido, C. (2022). M\'exico en la f\'abrica de Am\'erica del Norte y el nearshoring. CEPAL Technical Report 48056.
+
+\noindent\hangindent=1.5em Gereffi, G. (2025). Oportunidades y dificultades del nearshoring en M\'exico. \textit{Foro Internacional}, 65, 925--972.
+
+\noindent\hangindent=1.5em Gereffi, G., Humphrey, J., Sturgeon, T. (2005). The governance of global value chains. \textit{Review of International Political Economy}, 12, 78--104.
+
+\noindent\hangindent=1.5em Gobierno de M\'exico (2025). \textit{Plan Nacional de Desarrollo 2025--2030}. Gobierno de M\'exico.
+
+\noindent\hangindent=1.5em G\'omez Tovar, R., Ruiz N\'apoles, P. (2021). Efectos potenciales de los cambios en el T-MEC respecto al TLCAN sobre la econom\'ia mexicana. \textit{Norteam\'erica}, 16, 347--373.
+
+\noindent\hangindent=1.5em Grouws, S., Jeon, S., Lo Forte, G., Pierce, J. (2026). Trade deflection: The spillover effects of U.S.\ tariffs on import prices in bystander countries. Federal Reserve Board International Finance Discussion Paper 1449.
+
+\noindent\hangindent=1.5em Hern\'andez, A.F., Ben\'itez, E.B. (2023). Potencial del nearshoring para el desarrollo econ\'omico de M\'exico. \textit{Regi\'on Cient\'ifica}, 2, 2023105.
+
+\noindent\hangindent=1.5em Hidalgo, C.A., Hausmann, R. (2009). The building blocks of economic complexity. \textit{Proceedings of the National Academy of Sciences}, 106, 10570--10575.
+
+\noindent\hangindent=1.5em Humphrey, J., Schmitz, H. (2002). How does insertion in global value chains affect upgrading in industrial clusters? \textit{Regional Studies}, 36, 1017--1027.
+
+\noindent\hangindent=1.5em Ju, J., Ma, H., Wang, Z., Zhu, X. (2024). Trade wars and industrial policy competitions: Understanding the US-China economic conflicts. \textit{Journal of Monetary Economics}, 141, 42--58.
+
+\noindent\hangindent=1.5em Kehoe, T.J., Xu, X. (2025). Openness and growth: A comparison of the experiences of China and Mexico. NBER Working Paper w34181.
+
+\noindent\hangindent=1.5em Krugman, P.R. (1983). Targeted industrial policies: Theory and evidence. \textit{Industrial Change and Public Policy}, 123--155.
+
+\noindent\hangindent=1.5em Noyola V\'azquez, J. (1957). Inflaci\'on y desarrollo econ\'omico en Chile y M\'exico. \textit{Panorama Econ\'omico}, 11, 273--286.
+
+\noindent\hangindent=1.5em Oropeza Garc\'ia, A. (2024). El nearshoring: resultado de una confrontaci\'on geopol\'itica. In A. Oropeza Garc\'ia (Ed.), \textit{Nearshoring: La oportunidad de un nuevo desarrollo econ\'omico y social para M\'exico}. UNAM, Instituto de Investigaciones Jur\'idicas.
+
+\noindent\hangindent=1.5em P\'erez-Santill\'an, L., Arriaga Navarrete, R. (2024). Integraci\'on productiva y comercial de M\'exico en las cadenas globales de valor. \textit{El Trimestre Econ\'omico}, 91, 663--703.
+
+\noindent\hangindent=1.5em Pettis, M. (2024). China's coming economic adjustment. In \textit{Critical Issues in Contemporary China}. Routledge.
+
+\noindent\hangindent=1.5em Prebisch, R. (1949). El desarrollo econ\'omico de la Am\'erica Latina y algunos de sus principales problemas. \textit{El Trimestre Econ\'omico}, 16, 347--431.
+
+\noindent\hangindent=1.5em Presidencia de la Rep\'ublica (2025). \textit{Plan M\'exico: Estrategia de Desarrollo Econ\'omico Equitativo y Sustentable para la Prosperidad Compartida}. Primer borrador, presentaci\'on oficial, 13 de enero de 2025.
+
+\noindent\hangindent=1.5em Qiu, L.D., Zhan, C., Wei, X. (2019). An analysis of the China--US trade war through the lens of the trade literature. \textit{Economic and Political Studies}, 7, 148--168.
+
+\noindent\hangindent=1.5em Reinhart, A. (2025). US focus: Early check-in on realized tariff rates. J.P.\ Morgan Economic Research Note.
+
+\noindent\hangindent=1.5em Rodr\'iguez, O. (2006). \textit{El estructuralismo latinoamericano}. Siglo XXI.
+
+\noindent\hangindent=1.5em Rodr\'iguez-Clare, A., Ulate, M., V\'asquez, J.P. (2025). The 2025 trade war: Dynamic impacts across US states and the global economy. NBER Working Paper w33792.
+
+\noindent\hangindent=1.5em Rodrik, D. (2011). The globalization paradox: Democracy and the future of the world economy. \textit{World Trade Review}, 10, 409--417.
+
+\noindent\hangindent=1.5em Ruiz Estrada, M.A., Koutronas, E. (2025). International trade closeness: The impact of tariff policies on US--China trade relations. SSRN Working Paper 5167487.
+
+\noindent\hangindent=1.5em Sandoval, S., Ortega, A.Y.D. (2025). Capacidades locales y escalamiento: claves para una pol\'itica industrial efectiva en M\'exico. \textit{Norteam\'erica}, 20, 5.
+
+\noindent\hangindent=1.5em Sandoval Cabrera, S.V. (2012). Gobernabilidad y ascenso en la cadena de valor: una discusi\'on conceptual. \textit{An\'alisis Econ\'omico}, 27, 7--23.
+
+\noindent\hangindent=1.5em Sandoval Cabrera, S.V. (2019). Upgrading y competencia: reflexiones para firmas y pa\'ises en desarrollo. \textit{Econom\'ia UNAM}, 16, 213--238.
+
+\noindent\hangindent=1.5em Schulze, T., Xin, W. (2025). Demystifying trade patterns in a fragmenting world. IMF Working Paper 2025/129.
+
+\noindent\hangindent=1.5em Semieniuk, G. (2022). Industrial policies and the competition for low-carbon manufacturing. \textit{Joule}, 6, 713--715.
+
+\noindent\hangindent=1.5em Shih, W.C. (2020). Bringing manufacturing back to the U.S.\ is easier said than done. \textit{Harvard Business Review}. Available at: \url{https://hbr.org/2020/04/bringing-manufacturing-back-to-the-u-s-is-easier-said-than-done}
+
+\noindent\hangindent=1.5em Sunkel, O. (1958). La inflaci\'on chilena: un enfoque heterodoxo. \textit{El Trimestre Econ\'omico}, 25, 570--599.
+
+\noindent\hangindent=1.5em Utar, H., Cebreros Zurita, A., Torres Ruiz, L.B. (2023). The US-China trade war and the relocation of global value chains to Mexico. SSRN Preprint 4568757.
+
+\noindent\hangindent=1.5em Xing, Y. (2018). Global value chains and new thinking on trade and industrial policy. In Y. Xing (Ed.), \textit{New Humanism and Global Governance}. World Scientific.
+\end{sloppypar}
+
+\end{document}

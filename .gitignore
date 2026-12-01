@@ -17,3 +17,5 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+# Large derived panel duplicate under tables/ -- canonical copy lives in data/panel_final.csv
+tables/panel_final.csv

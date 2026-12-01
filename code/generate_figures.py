@@ -6,18 +6,31 @@ Generates all four figures for:
    to the United States"
 
 Figure 1 — Scatter plot: pre/post log change by HS6 trade route
-Figure 2 — Indexed aggregate trade flows (2016–2024)
-Figure 3 — Event study: MEX→US (nearshoring test)
-Figure 4 — Event study: CHN→MEX (deflection test)
+Figure 2 — Indexed aggregate trade flows (2016-2025)
+Figure 3 — Event study: MEX->US (nearshoring test)
+Figure 4 — Event study: CHN->MEX (deflection test)
+
+Covers the full 2016-2025 period. Figures 3 and 4 read their coefficients
+dynamically from event_study_2025_full.csv (produced by
+trade_model_pipeline.py, Section 10) instead of a hardcoded, manually
+pasted coefficient list -- so re-running the pipeline and this script in
+sequence is enough to refresh every figure.
 
 Usage:
-  1. Set DATA_DIR and OUT_DIR below
-  2. Run:  python generate_figures.py
+  python generate_figures.py --data path/to/data --output path/to/figures \
+      --tables path/to/tables
 
 Data file naming convention:
-  mex_usa_exports_{2016..2024}.csv
-  chn_mex_exports_{2016..2024}.csv
-  chn_usa_exports_{2016..2024}.csv
+  mex_usa_exports_{2016..2025}.csv
+  chn_mex_exports_{2016..2025}.csv
+  chn_usa_exports_{2016..2025}.csv
+
+Comtrade schema: files may use either the old "shifted" bulk-export layout
+(isOriginalClassification/cmdDesc/cifvalue/refMonth, used through 2024) or
+the standard "Plus" mirror-statistics layout (cmdCode/aggrLevel/
+primaryValue/period, used for 2025+ files). load_comtrade_any() below
+auto-detects which one a given file uses, mirroring the loader in
+trade_model_pipeline.py.
 """
 
 import os
@@ -31,21 +44,43 @@ import matplotlib.dates as mdates
 from matplotlib.lines import Line2D
 import matplotlib.patches as mpatches
 
-# ── CONFIGURATION ──────────────────────────────────────────────────────────────
+# -- CONFIGURATION ------------------------------------------------------------
 
 import argparse as _ap
 _parser = _ap.ArgumentParser(description="Generate paper figures.")
 _parser.add_argument("--data",   default="data",    help="input data folder")
 _parser.add_argument("--output", default="figures", help="output folder for figures")
+_parser.add_argument("--tables", default="tables",  help="folder holding event_study_2025_full.csv "
+                                                          "(output of trade_model_pipeline.py)")
+_parser.add_argument("--no-2025", action="store_true",
+                      help="generate the 2016-2024 baseline figures (matching the paper's main "
+                           "specification) instead of the 2016-2025 extended versions")
 _args = _parser.parse_args()
 
-DATA_DIR = _args.data
-OUT_DIR  = _args.output
+DATA_DIR   = _args.data
+OUT_DIR    = _args.output
+TABLES_DIR = _args.tables
+USE_2025   = not getattr(_args, "no_2025", False)
+
+if USE_2025:
+    YEARS    = range(2016, 2026)     # 2016-2025 inclusive
+    POST_END = '2025-12-01'          # extended from 2024-11-01 to cover the full 2016-2025 period
+    ES_CSV_NAME = 'event_study_2025_full.csv'
+else:
+    YEARS    = range(2016, 2025)     # 2016-2024 inclusive -- matches the paper's main specification
+    POST_END = '2024-10-01'          # Nov 2024 is an excluded incomplete-reporting month; Oct 2024
+                                      # is the last complete month in the baseline window
+    ES_CSV_NAME = 'event_study.csv'
+
+# Baseline run (--no-2025) writes figure_1.pdf..figure_4.pdf -- the paper's main Figures 1-4.
+# Default (2025-extended) run writes figure_N_ext2025.pdf -- supplementary figures for the
+# Section 4.3 extension, so the two runs never clobber each other's output.
+SUFFIX = '' if not USE_2025 else '_ext2025'
+_yr_range = '2016--2025' if USE_2025 else '2016--2024'
 
 PRE_START  = '2016-01-01'
 PRE_END    = '2017-12-31'
 POST_START = '2018-07-01'
-POST_END   = '2024-11-01'
 
 ACTIVE_THRESHOLD = 1_000   # USD/month to count a flow as "active" (Figure 1)
 
@@ -56,7 +91,13 @@ MANUF_HS2 = {
     '84','85','86','87','88','89','90','91','92','93','94','95','96'
 }
 
-# ── SHARED STYLE ───────────────────────────────────────────────────────────────
+# -- SHARED STYLE ---------------------------------------------------------------
+
+# Matplotlib's default PDF font embedding (Type 3 / bitmap) renders fuzzy and
+# visibly lighter than true vector text, especially at the small sizes used
+# for notes/annotations. Type 42 (TrueType) embeds real scalable outlines.
+plt.rcParams['pdf.fonttype'] = 42
+plt.rcParams['ps.fonttype'] = 42
 
 plt.rcParams.update({
     'font.family':       'serif',
@@ -75,31 +116,91 @@ plt.rcParams.update({
 })
 
 
-# ── DATA LOADER ────────────────────────────────────────────────────────────────
+# -- DATA LOADER (schema-auto-detecting, matches trade_model_pipeline.py) -------
 
-def load_and_aggregate(paths, value_col):
-    """Load Comtrade CSVs, filter to HS6 manufacturing, aggregate to HS6 x month."""
-    dfs = []
-    for path in paths:
-        if not os.path.exists(path):
-            print(f"  WARNING: not found — {path}")
-            continue
-        df = pd.read_csv(path, encoding='latin1', low_memory=False)
+def load_comtrade_any(path):
+    """
+    Load a UN Comtrade CSV, auto-detecting which of two column layouts it
+    uses, and return clean HS6 manufacturing rows.
+
+    Old "shifted" bulk-export layout (2016-2024 files downloaded in bulk):
+      isOriginalClassification -> hs_code   (dtype: string)
+      cmdDesc                  -> HS aggregation level (2, 4, or 6)
+      cifvalue                 -> trade value (USD)
+      refMonth                 -> year-month integer (YYYYMM)
+
+    Standard UN Comtrade "Plus" layout (used for 2025+ mirror-statistics
+    downloads, since China had not yet reported its own 2025 data):
+      cmdCode      -> hs_code
+      aggrLevel    -> HS aggregation level
+      primaryValue -> trade value
+      period       -> year-month integer (YYYYMM)
+      isOriginalClassification is boolean in this layout, which is what
+      we use to tell the two apart.
+    """
+    df = pd.read_csv(path, encoding='latin1', low_memory=False)
+    is_shifted = df['isOriginalClassification'].dtype != bool
+
+    if is_shifted:
         out = pd.DataFrame({
             'hs_code':    df['isOriginalClassification'].astype(str).str.strip().str.zfill(6),
             'hs_level':   df['cmdDesc'].astype(int),
-            'fobvalue':   df['cifvalue'],
+            'value':      df['cifvalue'],
             'year_month': df['refMonth'].astype(str).str.zfill(6),
         })
-        out['hs2']  = out['hs_code'].str[:2].str.zfill(2)
-        out['date'] = pd.to_datetime(out['year_month'], format='%Y%m')
-        out = out[(out['hs_level'] == 6) & (out['hs2'].isin(MANUF_HS2))]
-        dfs.append(out[['hs_code', 'date', 'fobvalue']])
+    else:
+        out = pd.DataFrame({
+            'hs_code':    df['cmdCode'].astype(str).str.strip().str.zfill(6),
+            'hs_level':   df['aggrLevel'].astype(int),
+            'value':      df['primaryValue'],
+            'year_month': df['period'].astype(str).str.zfill(6),
+        })
+
+    out['hs2']  = out['hs_code'].str[:2].str.zfill(2)
+    out['date'] = pd.to_datetime(out['year_month'], format='%Y%m')
+    out = out[(out['hs_level'] == 6) & (out['hs2'].isin(MANUF_HS2))]
+    return out[['hs_code', 'date', 'value']]
+
+
+INCOMPLETE_MONTH_THRESHOLD = 0.70  # flag a month whose row count is below this
+                                    # fraction of its own file's median month
+
+def drop_incomplete_months(df, label):
+    """
+    Drop a trailing partial-reporting month within a single Comtrade file.
+    Mexico's own export declarations (mex_usa_exports_*) reach Comtrade with
+    a lag, so whichever month was most recent when a given year's file was
+    pulled is systematically under-populated (as low as ~5-28% of a normal
+    month's row count), which would otherwise show up as a spurious near-
+    zero trade value for that month rather than a real decline. China-
+    reported mirror statistics (chn_usa_exports, chn_mex_exports) show no
+    such pattern in any year.
+    """
+    counts = df.groupby(df['date'].dt.strftime('%Y%m')).size()
+    if len(counts) < 2:
+        return df
+    med = counts.median()
+    bad = counts[counts < INCOMPLETE_MONTH_THRESHOLD * med].index.tolist()
+    if bad:
+        print(f"  {label}: dropping incomplete month(s) {bad} "
+              f"(row count {[int(counts[b]) for b in bad]} vs. median {med:.0f})")
+        df = df[~df['date'].dt.strftime('%Y%m').isin(bad)]
+    return df
+
+
+def load_and_aggregate(paths, value_col):
+    """Load Comtrade CSVs (any schema), aggregate to HS6 x month."""
+    dfs = []
+    for path in paths:
+        if not os.path.exists(path):
+            print(f"  WARNING: not found - {path}")
+            continue
+        dfs.append(drop_incomplete_months(load_comtrade_any(path), os.path.basename(path)))
     combined = pd.concat(dfs, ignore_index=True)
     return (combined
-            .groupby(['hs_code', 'date'])['fobvalue']
+            .groupby(['hs_code', 'date'])['value']
             .sum().reset_index()
-            .rename(columns={'fobvalue': value_col}))
+            .rename(columns={'value': value_col}))
 
 
 def period_average(df, value_col, start, end, suffix):
@@ -114,28 +215,18 @@ def aggregate_monthly(paths, value_col):
     for path in paths:
         if not os.path.exists(path):
             continue
-        df = pd.read_csv(path, encoding='latin1', low_memory=False)
-        out = pd.DataFrame({
-            'hs_code':    df['isOriginalClassification'].astype(str).str.strip().str.zfill(6),
-            'hs_level':   df['cmdDesc'].astype(int),
-            'fobvalue':   df['cifvalue'],
-            'year_month': df['refMonth'].astype(str).str.zfill(6),
-        })
-        out['hs2']  = out['hs_code'].str[:2].str.zfill(2)
-        out['date'] = pd.to_datetime(out['year_month'], format='%Y%m')
-        out = out[(out['hs_level'] == 6) & (out['hs2'].isin(MANUF_HS2))]
-        dfs.append(out[['date', 'fobvalue']])
+        dfs.append(drop_incomplete_months(load_comtrade_any(path), os.path.basename(path))[['date', 'value']])
     combined = pd.concat(dfs, ignore_index=True)
-    return combined.groupby('date')['fobvalue'].sum().reset_index().rename(columns={'fobvalue': value_col})
+    return combined.groupby('date')['value'].sum().reset_index().rename(columns={'value': value_col})
 
 
-# ── LOAD DATA ──────────────────────────────────────────────────────────────────
+# -- LOAD DATA ------------------------------------------------------------------
 
-print("Loading data...")
+print("Loading data (2016-2025)...")
 
-mex_paths = [f"{DATA_DIR}/mex_usa_exports_{y}.csv" for y in range(2016, 2025)]
-cm_paths  = [f"{DATA_DIR}/chn_mex_exports_{y}.csv" for y in range(2016, 2025)]
-cu_paths  = [f"{DATA_DIR}/chn_usa_exports_{y}.csv" for y in range(2016, 2025)]
+mex_paths = [f"{DATA_DIR}/mex_usa_exports_{y}.csv" for y in YEARS]
+cm_paths  = [f"{DATA_DIR}/chn_mex_exports_{y}.csv" for y in YEARS]
+cu_paths  = [f"{DATA_DIR}/chn_usa_exports_{y}.csv" for y in YEARS]
 
 # HS6-level data for Figure 1 (scatter)
 mex_hs6 = load_and_aggregate(mex_paths, 'mex_us')
@@ -151,9 +242,9 @@ print("Data loaded.")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# FIGURE 1 — Scatter: pre/post log change by trade route
-# ══════════════════════════════════════════════════════════════════════════════
+# ================================================================================
+# FIGURE 1 -- Scatter: pre/post log change by trade route
+# ================================================================================
 
 print("\nGenerating Figure 1...")
 
@@ -248,23 +339,23 @@ for i, (sub, title) in enumerate(zip(subsets, titles)):
     ax.tick_params(labelsize=7.5)
 
 fig1.suptitle('Figure 1. Pre$\\to$Post change in log trade flows by HS6 sector, '
-              'classified by trade route',
+              f'classified by trade route ({_yr_range})',
               fontsize=10, y=1.01)
 plt.tight_layout(h_pad=2.5, w_pad=2)
-fig1.savefig(f'{OUT_DIR}/figure_1.pdf', format='pdf')
-fig1.savefig(f'{OUT_DIR}/figure_1.png', format='png')
+fig1.savefig(f'{OUT_DIR}/figure_1{SUFFIX}.pdf', format='pdf')
+fig1.savefig(f'{OUT_DIR}/figure_1{SUFFIX}.png', format='png')
 plt.close()
-print("  figure_1.pdf/.png saved.")
+print(f"  figure_1{SUFFIX}.pdf/.png saved.")
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# FIGURE 2 — Indexed aggregate trade flows
-# ══════════════════════════════════════════════════════════════════════════════
+# ================================================================================
+# FIGURE 2 -- Indexed aggregate trade flows
+# ================================================================================
 
 print("Generating Figure 2...")
 
 def index_series(df, col):
-    """Index to 2016–2017 average = 100."""
+    """Index to 2016-2017 average = 100."""
     pre_avg = df[(df['date'] >= PRE_START) & (df['date'] <= PRE_END)][col].mean()
     df = df.copy()
     df['idx'] = df[col] / pre_avg * 100
@@ -282,6 +373,8 @@ EVENTS = [
     ('2018-09', 'S.301 L3', '#C0392B'),
     ('2020-01', 'Phase 1',  '#27AE60'),
 ]
+if USE_2025:
+    EVENTS.append(('2025-01', "Mex.'25", '#6A3D9A'))
 for ds, label, col in EVENTS:
     xd = pd.Timestamp(ds)
     ax2.axvline(xd, color=col, linewidth=0.7, linestyle='--', dashes=(4,3), alpha=0.7, zorder=1)
@@ -301,6 +394,8 @@ ax2.text(pd.Timestamp('2017-01-01'), 20, 'pre-tariff\nbaseline',
          ha='center', va='bottom', fontsize=7.5, color='#888')
 ax2.axhline(100, color='#999', linewidth=0.5, zorder=1)
 ax2.set_ylabel('Index (2016--2017 avg = 100)', fontsize=9)
+ax2.set_xlim(pd.Timestamp('2016-01-01'),
+             pd.Timestamp('2026-01-01') if USE_2025 else pd.Timestamp('2025-01-01'))
 ax2.set_ylim(0, 420)
 ax2.yaxis.set_major_locator(ticker.MultipleLocator(100))
 ax2.xaxis.set_major_locator(mdates.YearLocator())
@@ -313,128 +408,43 @@ ax2.legend(handles=[
     Line2D([0],[0], color='#E24B4A', linewidth=1.6,  linestyle=(0,(3,1,1,1)),
            label='China $\\to$ Mexico'),
 ], fontsize=8.5, frameon=False, loc='upper left')
-ax2.set_title('Figure 2. Manufacturing export flows, indexed to pre-tariff baseline',
+ax2.set_title(f'Figure 2. Manufacturing export flows, indexed to pre-tariff baseline ({_yr_range})',
               fontsize=10, fontweight='normal', loc='left', pad=8)
 
-fig2.savefig(f'{OUT_DIR}/figure_2.pdf', format='pdf')
-fig2.savefig(f'{OUT_DIR}/figure_2.png', format='png')
+fig2.savefig(f'{OUT_DIR}/figure_2{SUFFIX}.pdf', format='pdf')
+fig2.savefig(f'{OUT_DIR}/figure_2{SUFFIX}.png', format='png')
 plt.close()
-print("  figure_2.pdf/.png saved.")
+print(f"  figure_2{SUFFIX}.pdf/.png saved.")
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# FIGURES 3 & 4 — Event studies (pre-computed coefficients)
+# ================================================================================
+# FIGURES 3 & 4 -- Event studies (dynamically loaded coefficients)
 #
-# These coefficients were estimated from the main DiD panel.
-# To update them, re-run did_estimation.py and paste the output of
-# event_study.csv into the MEX_ES and CHN_ES lists below.
-# ══════════════════════════════════════════════════════════════════════════════
+# Coefficients are read from event_study_2025_full.csv, produced by
+# trade_model_pipeline.py (Section 10). Re-run the pipeline, then this
+# script, to refresh both figures -- no manual copy-paste step.
+# ================================================================================
 
-MEX_ES = [
-    {'x':-24,'y':0.1046,'ci_lo':-0.4275,'ci_hi':0.6367},
-    {'x':-23,'y':0.3023,'ci_lo':-0.2265,'ci_hi':0.8311},
-    {'x':-22,'y':0.1892,'ci_lo':-0.332, 'ci_hi':0.7104},
-    {'x':-21,'y':0.1315,'ci_lo':-0.385, 'ci_hi':0.648},
-    {'x':-20,'y':-0.1554,'ci_lo':-0.6634,'ci_hi':0.3526},
-    {'x':-18,'y':-0.5505,'ci_lo':-1.0746,'ci_hi':-0.0264},
-    {'x':-17,'y':0.2582,'ci_lo':-0.2624,'ci_hi':0.7788},
-    {'x':-16,'y':0.0648,'ci_lo':-0.4489,'ci_hi':0.5785},
-    {'x':-15,'y':-0.0608,'ci_lo':-0.5786,'ci_hi':0.457},
-    {'x':-14,'y':-0.3585,'ci_lo':-0.9018,'ci_hi':0.1848},
-    {'x':-13,'y':0.1437,'ci_lo':-0.3924,'ci_hi':0.6798},
-    {'x':-12,'y':0.3428,'ci_lo':-0.1723,'ci_hi':0.8579},
-    {'x':-11,'y':0.2663,'ci_lo':-0.2509,'ci_hi':0.7835},
-    {'x':-10,'y':-0.2377,'ci_lo':-0.7612,'ci_hi':0.2858},
-    {'x':-9, 'y':0.1016,'ci_lo':-0.4084,'ci_hi':0.6116},
-    {'x':-8, 'y':-0.0974,'ci_lo':-0.6172,'ci_hi':0.4224},
-    {'x':-6, 'y':-0.5764,'ci_lo':-1.1158,'ci_hi':-0.037},
-    {'x':-5, 'y':0.2641,'ci_lo':-0.2477,'ci_hi':0.7759},
-    {'x':-4, 'y':-0.2342,'ci_lo':-0.7542,'ci_hi':0.2858},
-    {'x':-3, 'y':0.2451,'ci_lo':-0.2625,'ci_hi':0.7527},
-    {'x':-2, 'y':-0.2221,'ci_lo':-0.7299,'ci_hi':0.2857},
-    {'x':-1, 'y':0.0792,'ci_lo':-0.4557,'ci_hi':0.6141},
-    {'x':0,  'y':0.2112,'ci_lo':-0.2919,'ci_hi':0.7143},
-    {'x':1,  'y':0.4391,'ci_lo':-0.0701,'ci_hi':0.9483},
-    {'x':2,  'y':0.1455,'ci_lo':-0.3588,'ci_hi':0.6498},
-    {'x':3,  'y':0.0691,'ci_lo':-0.4289,'ci_hi':0.5671},
-    {'x':4,  'y':0.6071,'ci_lo':0.1004, 'ci_hi':1.1138},
-    {'x':6,  'y':-0.3188,'ci_lo':-0.8364,'ci_hi':0.1988},
-    {'x':7,  'y':-0.3186,'ci_lo':-0.8237,'ci_hi':0.1865},
-    {'x':8,  'y':-0.085, 'ci_lo':-0.605, 'ci_hi':0.435},
-    {'x':9,  'y':0.1362,'ci_lo':-0.3644,'ci_hi':0.6368},
-    {'x':10, 'y':-0.1114,'ci_lo':-0.6149,'ci_hi':0.3921},
-    {'x':11, 'y':0.2536,'ci_lo':-0.2499,'ci_hi':0.7571},
-    {'x':12, 'y':-0.2714,'ci_lo':-0.7712,'ci_hi':0.2284},
-    {'x':13, 'y':-0.1543,'ci_lo':-0.6598,'ci_hi':0.3512},
-    {'x':14, 'y':-0.07,  'ci_lo':-0.5639,'ci_hi':0.4239},
-    {'x':15, 'y':0.5307,'ci_lo':0.0317, 'ci_hi':1.0297},
-    {'x':16, 'y':0.8068,'ci_lo':0.295,  'ci_hi':1.3186},
-    {'x':18, 'y':0.104, 'ci_lo':-0.4183,'ci_hi':0.6263},
-    {'x':19, 'y':0.1976,'ci_lo':-0.3145,'ci_hi':0.7097},
-    {'x':20, 'y':0.2817,'ci_lo':-0.2146,'ci_hi':0.778},
-    {'x':21, 'y':-0.0615,'ci_lo':-0.6189,'ci_hi':0.4959},
-    {'x':22, 'y':-0.2845,'ci_lo':-0.8545,'ci_hi':0.2855},
-    {'x':23, 'y':-0.0682,'ci_lo':-0.6011,'ci_hi':0.4647},
-    {'x':24, 'y':0.3871,'ci_lo':-0.1405,'ci_hi':0.9147},
-    {'x':25, 'y':0.4515,'ci_lo':-0.0612,'ci_hi':0.9642},
-    {'x':26, 'y':0.2399,'ci_lo':-0.2842,'ci_hi':0.764},
-    {'x':27, 'y':0.3132,'ci_lo':-0.1946,'ci_hi':0.821},
-    {'x':28, 'y':0.7984,'ci_lo':0.2794, 'ci_hi':1.3174},
-    {'x':30, 'y':0.2161,'ci_lo':-0.2872,'ci_hi':0.7194},
-]
+es_path = f"{TABLES_DIR}/{ES_CSV_NAME}"
+if not os.path.exists(es_path):
+    raise FileNotFoundError(
+        f"Could not find {es_path}. Run trade_model_pipeline.py first "
+        f"(with --output {TABLES_DIR}) to produce event_study_2025_full.csv."
+    )
+es_full = pd.read_csv(es_path)
 
-CHN_ES = [
-    {'x':-24,'y':0.1291,'ci_lo':-0.2776,'ci_hi':0.5358},
-    {'x':-23,'y':0.6845,'ci_lo':0.2905, 'ci_hi':1.0785},
-    {'x':-22,'y':0.399, 'ci_lo':-0.0124,'ci_hi':0.8104},
-    {'x':-21,'y':0.3322,'ci_lo':-0.0818,'ci_hi':0.7462},
-    {'x':-20,'y':0.2118,'ci_lo':-0.1894,'ci_hi':0.613},
-    {'x':-18,'y':0.3485,'ci_lo':-0.0053,'ci_hi':0.7023},
-    {'x':-17,'y':-0.2122,'ci_lo':-0.6064,'ci_hi':0.182},
-    {'x':-16,'y':-0.3234,'ci_lo':-0.6942,'ci_hi':0.0474},
-    {'x':-15,'y':-0.0619,'ci_lo':-0.4221,'ci_hi':0.2983},
-    {'x':-14,'y':0.0565,'ci_lo':-0.2904,'ci_hi':0.4034},
-    {'x':-13,'y':-0.111, 'ci_lo':-0.4638,'ci_hi':0.2418},
-    {'x':-12,'y':0.2273,'ci_lo':-0.1182,'ci_hi':0.5728},
-    {'x':-11,'y':0.0108,'ci_lo':-0.3297,'ci_hi':0.3513},
-    {'x':-10,'y':-0.1081,'ci_lo':-0.4713,'ci_hi':0.2551},
-    {'x':-9, 'y':-0.1129,'ci_lo':-0.4696,'ci_hi':0.2438},
-    {'x':-8, 'y':-0.0966,'ci_lo':-0.4437,'ci_hi':0.2505},
-    {'x':-6, 'y':0.0463,'ci_lo':-0.3094,'ci_hi':0.402},
-    {'x':-5, 'y':-0.1994,'ci_lo':-0.5626,'ci_hi':0.1638},
-    {'x':-4, 'y':-0.639, 'ci_lo':-1.0386,'ci_hi':-0.2394},
-    {'x':-3, 'y':-0.3856,'ci_lo':-0.737, 'ci_hi':-0.0342},
-    {'x':-2, 'y':-0.2524,'ci_lo':-0.5956,'ci_hi':0.0908},
-    {'x':-1, 'y':0.0564,'ci_lo':-0.2801,'ci_hi':0.3929},
-    {'x':0,  'y':-0.0275,'ci_lo':-0.3687,'ci_hi':0.3137},
-    {'x':1,  'y':0.1308,'ci_lo':-0.1897,'ci_hi':0.4513},
-    {'x':2,  'y':-0.0632,'ci_lo':-0.4105,'ci_hi':0.2841},
-    {'x':3,  'y':-0.4247,'ci_lo':-0.7681,'ci_hi':-0.0813},
-    {'x':4,  'y':-0.2676,'ci_lo':-0.6165,'ci_hi':0.0813},
-    {'x':6,  'y':0.0979,'ci_lo':-0.221, 'ci_hi':0.4168},
-    {'x':7,  'y':-0.4788,'ci_lo':-0.8418,'ci_hi':-0.1158},
-    {'x':8,  'y':-1.2804,'ci_lo':-1.6248,'ci_hi':-0.936},
-    {'x':9,  'y':-0.5452,'ci_lo':-0.8768,'ci_hi':-0.2136},
-    {'x':10, 'y':-0.423, 'ci_lo':-0.7589,'ci_hi':-0.0871},
-    {'x':11, 'y':-0.4624,'ci_lo':-0.7838,'ci_hi':-0.141},
-    {'x':12, 'y':-0.279, 'ci_lo':-0.6051,'ci_hi':0.0471},
-    {'x':13, 'y':-0.2025,'ci_lo':-0.5357,'ci_hi':0.1307},
-    {'x':14, 'y':-0.7823,'ci_lo':-1.1177,'ci_hi':-0.4469},
-    {'x':15, 'y':-0.5734,'ci_lo':-0.8982,'ci_hi':-0.2486},
-    {'x':16, 'y':-0.7035,'ci_lo':-1.0253,'ci_hi':-0.3817},
-    {'x':18, 'y':-0.5841,'ci_lo':-0.9146,'ci_hi':-0.2536},
-    {'x':19, 'y':-0.6112,'ci_lo':-1.0469,'ci_hi':-0.1755},
-    {'x':20, 'y':-0.7988,'ci_lo':-1.1569,'ci_hi':-0.4407},
-    {'x':21, 'y':-1.2687,'ci_lo':-1.6289,'ci_hi':-0.9085},
-    {'x':22, 'y':-0.6419,'ci_lo':-0.9949,'ci_hi':-0.2889},
-    {'x':23, 'y':-0.4322,'ci_lo':-0.7926,'ci_hi':-0.0718},
-    {'x':24, 'y':-0.2767,'ci_lo':-0.627, 'ci_hi':0.0736},
-    {'x':25, 'y':-0.237, 'ci_lo':-0.5904,'ci_hi':0.1164},
-    {'x':26, 'y':-0.1326,'ci_lo':-0.4795,'ci_hi':0.2143},
-    {'x':27, 'y':-0.5041,'ci_lo':-0.8451,'ci_hi':-0.1631},
-    {'x':28, 'y':-0.6344,'ci_lo':-0.9611,'ci_hi':-0.3077},
-    {'x':30, 'y':-0.6798,'ci_lo':-1.0099,'ci_hi':-0.3497},
-]
+def to_records(df, outcome):
+    sub = df[df['outcome'] == outcome].sort_values('rel_month')
+    return [
+        {'x': int(r.rel_month), 'y': r.coef_norm, 'ci_lo': r.ci_lo, 'ci_hi': r.ci_hi}
+        for r in sub.itertuples()
+    ]
+
+MEX_ES = to_records(es_full, 'MEX_US')
+CHN_ES = to_records(es_full, 'CHN_MEX')
+
+MAX_RM = int(es_full['rel_month'].max())
+MIN_RM = int(es_full['rel_month'].min())
 
 
 def draw_event_study(ax, data, color, title, notes, ylim):
@@ -447,7 +457,7 @@ def draw_event_study(ax, data, color, title, notes, ylim):
     ax.fill_between(xs, ci_lo, ci_hi, color=color, alpha=0.13, linewidth=0)
     # Line
     ax.plot(xs, ys, color=color, linewidth=1.8, zorder=3)
-    # Points — filled if significant
+    # Points -- filled if significant
     for x, y, lo, hi in zip(xs, ys, ci_lo, ci_hi):
         sig = (lo > 0) or (hi < 0)
         ax.plot(x, y, marker='o',
@@ -461,12 +471,21 @@ def draw_event_study(ax, data, color, title, notes, ylim):
     ax.axhline(0, color='#999', linewidth=0.5, zorder=1)
     # Pre-tariff shading
     ax.axvspan(xs.min()-0.5, 0, color='#f5f5f5', zorder=0)
+    # Mexico's own 2025 tariff action, ~ relative month 78 (Jan 2025 - Jul 2018)
+    has_2025_marker = xs.max() >= 78
+    if has_2025_marker:
+        ax.axvline(78, color='#6A3D9A', linewidth=0.8, linestyle=':', zorder=2)
+        ax.text(78, ylim[1]*0.96, " Mex.'25", fontsize=6.5, color='#6A3D9A', va='top')
 
-    ax.set_xlim(xs.min()-1, xs.max()+1)
+    # Extra right-hand padding when the "Mex.'25" label is present, so the
+    # annotation has clear room to its right instead of crowding the frame.
+    right_pad = 10 if has_2025_marker else 1
+    ax.set_xlim(xs.min()-1, xs.max()+right_pad)
     ax.set_ylim(*ylim)
     ax.set_xlabel('Months relative to Section 301 List 1 (Jul 2018)', fontsize=9)
     ax.set_ylabel('Coefficient (normalized)', fontsize=9)
-    ax.xaxis.set_ticks(range(-24, 31, 6))
+    step = 6 if xs.max() <= 30 else 12
+    ax.xaxis.set_ticks(range((xs.min()//step)*step, int(xs.max())+1, step))
     ax.tick_params(labelsize=8)
     ax.set_title(title, fontsize=10, fontweight='normal', loc='left', pad=8)
 
@@ -483,33 +502,53 @@ def draw_event_study(ax, data, color, title, notes, ylim):
     return notes
 
 
+# Y-limits widened from the 2016-2024 figures to accommodate the larger 2025
+# swings (recompute dynamically with a small margin rather than hardcoding).
+def auto_ylim(data, pad=0.15):
+    los = [d['ci_lo'] for d in data]
+    his = [d['ci_hi'] for d in data]
+    lo, hi = min(los), max(his)
+    span = hi - lo
+    return (lo - span*pad, hi + span*pad)
+
+_fig3_num = 3 if not USE_2025 else 5
+_fig4_num = 4 if not USE_2025 else 6
 ES_SPECS = [
-    (3, MEX_ES, '#1D9E75',
-     'Figure 3. Event study --- MEX$\\to$US manufacturing exports (nearshoring test)',
+    (_fig3_num, MEX_ES, '#1D9E75',
+     f'Figure {_fig3_num}. Event study --- MEX$\\to$US manufacturing exports'
+     f'{" (extended through Dec. 2025)" if USE_2025 else ""} (nearshoring test)',
      ('Notes: Coefficients from interacting the pre-tariff Chinese US import share with '
       'period dummies, normalized so the pre-period mean equals zero. Two-way FE '
       '(HS6 + year-month). SE clustered at HS2 level (41 clusters). December months '
       'excluded to remove Comtrade reporting artifacts. Filled circles denote months '
       'where the 95\\% CI excludes zero. Shaded region is the pre-tariff period. '
-      '$n = 191{,}763$.'),
-     (-1.4, 1.6),
-     'figure_3'),
-    (4, CHN_ES, '#C0392B',
-     'Figure 4. Event study --- CHN$\\to$MEX manufacturing exports (deflection test)',
-     ('Notes: Same specification as Figure 3. Outcome is Chinese exports into Mexico '
-      'at the HS6-month level. The persistent negative shift beginning at approximately '
-      'month $+8$ rules out transit deflection and is consistent with supply chain '
-      'restructuring away from Chinese inputs as Mexican producers expand US-bound '
-      'production.'),
-     (-1.9, 1.3),
-     'figure_4'),
+      f'Window covers {MIN_RM} to {MAX_RM} months relative to Jul 2018'
+      f'{" (through Dec 2025)" if USE_2025 else ""}.'),
+     auto_ylim(MEX_ES),
+     f'figure_3{SUFFIX}'),
+    (_fig4_num, CHN_ES, '#C0392B',
+     f'Figure {_fig4_num}. Event study --- CHN$\\to$MEX manufacturing exports'
+     f'{" (extended through Dec. 2025)" if USE_2025 else ""} (deflection test)',
+     (f"Notes: Same specification as Figure {_fig3_num}. Outcome is Chinese exports into Mexico "
+      "at the HS6-month level. The persistent negative shift from roughly month $+8$ "
+      "onward" +
+      (", and its sharp deepening after Mexico's own January 2025 "
+       "tariff action (dotted line), is consistent with the deflection channel "
+       "documented in the paper rather than simple transit pass-through."
+       if USE_2025 else
+       " is consistent with the deflection channel documented in the paper "
+       "rather than simple transit pass-through.")),
+     auto_ylim(CHN_ES),
+     f'figure_4{SUFFIX}'),
 ]
 
 import textwrap
 
 for fig_num, data, color, title, notes, ylim, fname in ES_SPECS:
     print(f"Generating Figure {fig_num}...")
-    fig, ax = plt.subplots(figsize=(7, 4.4))
+    # Wider relative-month window (through 2025) needs more vertical room for
+    # the notes footer so it doesn't collide with the x-axis label.
+    fig, ax = plt.subplots(figsize=(7, 5.0))
     draw_event_study(ax, data, color, title, notes, ylim)
 
     # Hard-wrap notes at 110 chars so they stay within the 7-inch figure width
@@ -521,7 +560,7 @@ for fig_num, data, color, title, notes, ylim, fname in ES_SPECS:
              multialignment='left',
              linespacing=1.4)
 
-    fig.subplots_adjust(bottom=0.18, top=0.95, left=0.09, right=0.97)
+    fig.subplots_adjust(bottom=0.26, top=0.95, left=0.09, right=0.94)
     fig.savefig(f'{OUT_DIR}/{fname}.pdf', format='pdf', bbox_inches='tight')
     fig.savefig(f'{OUT_DIR}/{fname}.png', format='png', bbox_inches='tight')
     plt.close()
