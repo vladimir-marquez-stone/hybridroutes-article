@@ -750,7 +750,7 @@ panel[[
     'on_list301','list301_x_post',
     'fob_mex_us','fob_chn_mex','fob_chn_us','log_mex_us','log_chn_mex',
     'mex_us_pre','chn_us_pre','chn_mex_pre','high_cap'
-]].to_csv(f"{OUT_DIR}/panel_final.csv", index=False)
+]].to_csv(f"{DATA_DIR}/panel_final.csv", index=False)
 
 print(f"  results_main.csv                            -- main + heterogeneity (median split)")
 print(f"  results_interaction_threshold_robustness.csv -- interaction test at median/tercile/quartile cutoffs (NEW)")
@@ -762,6 +762,6 @@ if ey_rows:
     print(f"  event_study_2025_yearly.csv                 -- year-by-year CHN->MEX coefficients")
 if 'es25_df' in dir() and len(es25_df):
     print(f"  event_study_2025_full.csv                   -- monthly event study, -24 to +88 months (2016-2025, both outcomes)")
-print(f"  panel_final.csv                              -- analysis-ready panel")
+print(f"  panel_final.csv                              -- analysis-ready panel (written to {DATA_DIR}/, not {OUT_DIR}/)")
 
 print("\nDone.")
