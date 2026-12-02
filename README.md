@@ -1,4 +1,4 @@
-[![DOI](https://zenodo.org/badge/1224043927.svg)](https://doi.org/10.5281/zenodo.19935466)
+[![DOI](https://zenodo.org/badge/1224043927.svg)](https://doi.org/10.5281/zenodo.24740030)
 
 **Vladimir Márquez Stone & Seyka Sandoval**
 Facultad de Economía, UNAM
